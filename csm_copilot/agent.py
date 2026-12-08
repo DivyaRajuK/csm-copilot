@@ -44,6 +44,8 @@ class TurnResult:
 
 
 class CSMCopilot:
+    provider = "claude"
+
     def __init__(
         self,
         client: Any | None = None,
@@ -113,3 +115,28 @@ class CSMCopilot:
 
         result.text = "Stopped after too many tool rounds without a final answer."
         return result
+
+
+PROVIDERS = ("claude", "gemini")
+
+
+def default_provider() -> str:
+    """CSM_COPILOT_PROVIDER wins; otherwise pick whichever API key is set (Claude first)."""
+    chosen = os.environ.get("CSM_COPILOT_PROVIDER", "").strip().lower()
+    if chosen:
+        return chosen
+    if not os.environ.get("ANTHROPIC_API_KEY") and (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
+        return "gemini"
+    return "claude"
+
+
+def make_copilot(provider: str | None = None, **kwargs: Any):
+    """Build the agent for a provider: 'claude' (default) or 'gemini'."""
+    provider = (provider or default_provider()).lower()
+    if provider == "claude":
+        return CSMCopilot(**kwargs)
+    if provider == "gemini":
+        from .gemini_agent import GeminiCopilot
+
+        return GeminiCopilot(**kwargs)
+    raise ValueError(f"Unknown provider '{provider}'. Choose one of: {', '.join(PROVIDERS)}")

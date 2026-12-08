@@ -99,3 +99,72 @@ def test_agent_handles_refusal():
     client = FakeClient([_resp("refusal")])
     result = CSMCopilot(client=client, book=book).ask("x")
     assert result.stop_reason == "refusal"
+
+
+# --- Gemini engine ------------------------------------------------------------
+
+from google.genai import types as gtypes  # noqa: E402
+
+from csm_copilot.agent import default_provider, make_copilot  # noqa: E402
+from csm_copilot.gemini_agent import GeminiCopilot  # noqa: E402
+
+
+class FakeGemini:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.requests = []
+        self.models = NS(generate_content=self._generate)
+
+    def _generate(self, **kwargs):
+        self.requests.append({**kwargs, "contents": list(kwargs["contents"])})
+        return self.responses.pop(0)
+
+
+def _gresp(finish, parts, calls=None, text=None):
+    content = gtypes.Content(role="model", parts=parts)
+    return NS(
+        candidates=[NS(content=content, finish_reason=NS(name=finish))],
+        function_calls=calls,
+        text=text,
+        usage_metadata=NS(prompt_token_count=10, candidates_token_count=5, thoughts_token_count=3),
+    )
+
+
+def test_gemini_loop_runs_tools_then_answers():
+    fc1 = gtypes.FunctionCall(id="c1", name="get_account_snapshot", args={"account": "Riverbend"})
+    fc2 = gtypes.FunctionCall(id="c2", name="get_account_snapshot", args={"account": "Nope Inc"})
+    model_turn = [gtypes.Part(function_call=fc1, thought_signature=b"sig"), gtypes.Part(function_call=fc2)]
+    client = FakeGemini([
+        _gresp("STOP", model_turn, calls=[fc1, fc2]),
+        _gresp("STOP", [gtypes.Part(text="Bottom line: healthy.")], text="Bottom line: healthy."),
+    ])
+    copilot = GeminiCopilot(client=client, book=book)
+    result = copilot.ask("Prep me for Riverbend")
+
+    assert result.text == "Bottom line: healthy."
+    assert [c.name for c in result.tool_calls] == ["get_account_snapshot", "get_account_snapshot"]
+    assert [c.is_error for c in result.tool_calls] == [False, True]
+    second = client.requests[1]["contents"]
+    assert second[1].parts[0].thought_signature == b"sig"  # model turn kept intact
+    replies = second[2].parts
+    assert [p.function_response.id for p in replies] == ["c1", "c2"]
+    assert "error" in replies[1].function_response.response
+    assert result.input_tokens == 20 and result.output_tokens == 16
+
+
+def test_gemini_safety_block():
+    client = FakeGemini([_gresp("SAFETY", [])])
+    assert "declined" in GeminiCopilot(client=client, book=book).ask("x").text
+
+
+def test_provider_selection(monkeypatch):
+    for k in ("CSM_COPILOT_PROVIDER", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    assert default_provider() == "claude"
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    assert default_provider() == "gemini"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    assert default_provider() == "claude"
+    monkeypatch.setenv("CSM_COPILOT_PROVIDER", "gemini")
+    assert default_provider() == "gemini"
+    assert make_copilot("gemini", client=FakeGemini([]), book=book).provider == "gemini"

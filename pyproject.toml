@@ -1,10 +1,10 @@
 [project]
 name = "csm-copilot"
 version = "0.1.0"
-description = "A Claude-powered account intelligence agent for Customer Success (synthetic data)."
+description = "An AI account intelligence agent for Customer Success, on Claude or Gemini (synthetic data)."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["anthropic>=2.18,<3"]
+dependencies = ["anthropic>=2.18,<3", "google-genai>=3.8,<4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

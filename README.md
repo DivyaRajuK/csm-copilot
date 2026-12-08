@@ -1,6 +1,6 @@
 # CSM Copilot
 
-**A Claude-powered account intelligence agent for Customer Success Managers.**
+**An AI account intelligence agent for Customer Success Managers. It runs on Claude or Gemini.**
 
 Ask it what you'd ask a sharp chief of staff:
 
@@ -40,15 +40,17 @@ them, and where a model's score should be overruled by context.
 ## How it works
 
 ```
- you ──ask──▶  Claude (claude-opus-5-5)  ──tool calls──▶  9 read-only data tools
+ you ──ask──▶  Claude or Gemini         ──tool calls──▶  9 read-only data tools
                     ▲      reasons,                          │
                     │      cites, drafts                     ▼
                     └──────── JSON results ◀──── synthetic book of business (csv/json)
                                                  + rules-based health score (Python)
 ```
 
-* **Agent loop** ([`csm_copilot/agent.py`](csm_copilot/agent.py)): a small, readable tool-use loop on the
-  Claude Messages API. Claude decides which tools to call (in parallel when it can), reads the results,
+* **Two engines, one agent**: the same tools, prompt and health model run on **Claude**
+  ([`agent.py`](csm_copilot/agent.py), `claude-opus-5-5`) or **Google Gemini**
+  ([`gemini_agent.py`](csm_copilot/gemini_agent.py), `gemini-3.8-flash`). Each is a small, readable
+  tool-use loop on that vendor's own SDK, so you can compare how two models handle the same CSM asks. Claude decides which tools to call (in parallel when it can), reads the results,
   and keeps going until it can answer. Adaptive thinking is on; the conversation is kept so follow-ups work.
 * **Tools** ([`csm_copilot/tools.py`](csm_copilot/tools.py)): `list_accounts`, `get_account_snapshot`,
   `get_usage_trends`, `get_support_tickets`, `get_customer_feedback`, `get_stakeholder_map`,
@@ -121,16 +123,29 @@ pytest                                # offline tests, incl. the agent loop with
 ant auth login                        # or: export ANTHROPIC_API_KEY=...
 python -m csm_copilot "Prep me for tomorrow's QBR with Riverbend Health"
 python -m csm_copilot                 # interactive chat
+
+# With Gemini (key from https://aistudio.google.com/apikey):
+export GEMINI_API_KEY=...
+python -m csm_copilot --provider gemini "Which accounts are at risk this quarter and why?"
 ```
 
-Answers print to the terminal and are saved as Markdown in `outputs/`. You can choose the model with
-`CSM_COPILOT_MODEL` and the reasoning effort with `CSM_COPILOT_EFFORT` (`low` to `max`).
+Answers print to the terminal and are saved as Markdown in `outputs/`.
+
+| Setting | Claude | Gemini |
+|---|---|---|
+| Pick the engine | `--provider claude` | `--provider gemini` |
+| Model | `CSM_COPILOT_MODEL` (default `claude-opus-5-5`) | `CSM_COPILOT_GEMINI_MODEL` (default `gemini-3.8-flash`) |
+| Reasoning depth | `CSM_COPILOT_EFFORT` (`low` to `max`) | `CSM_COPILOT_GEMINI_THINKING` (`minimal` to `high`) |
+
+Without `--provider`, it uses `CSM_COPILOT_PROVIDER` if set, otherwise whichever API key you have
+(Claude if both).
 
 ## Sample output
 
 * [`examples/portfolio-health.txt`](examples/portfolio-health.txt): the rules-based health table
 * Live agent runs (QBR brief, risk review, save plan + email): generate them with
-  `python scripts/run_examples.py`, which writes them to `examples/`.
+  `python scripts/run_examples.py` (add `--provider gemini` for the Gemini versions), which writes them
+  to `examples/`.
 
 ## How I'd take this into a real CS org
 
@@ -146,7 +161,8 @@ Answers print to the terminal and are saved as Markdown in `outputs/`. You can c
 
 ```
 csm_copilot/
-  agent.py      tool-use loop on the Claude API
+  agent.py      tool-use loop on the Claude API + provider switch
+  gemini_agent.py  the same loop on the Gemini API
   tools.py      9 read-only tools + JSON schemas
   health.py     rules-based health score
   prompts.py    system prompt (the CSM playbook)

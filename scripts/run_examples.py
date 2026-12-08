@@ -1,8 +1,10 @@
 """Regenerate the sample outputs in examples/ with a live Claude run.
 
-  python scripts/run_examples.py
+  python scripts/run_examples.py                     # Claude (default)
+  python scripts/run_examples.py --provider gemini   # Gemini, saved with a -gemini suffix
 
-Needs Anthropic API credentials (ANTHROPIC_API_KEY or `ant auth login`).
+Needs credentials for the provider: ANTHROPIC_API_KEY (or `ant auth login`) for Claude,
+GEMINI_API_KEY for Gemini.
 """
 
 from __future__ import annotations
@@ -13,7 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from csm_copilot.agent import CSMCopilot  # noqa: E402
+import argparse  # noqa: E402
+
+from csm_copilot.agent import make_copilot  # noqa: E402
 
 EXAMPLES = {
     "qbr-prep-riverbend-health.md": ["Prep me for tomorrow's QBR with Riverbend Health"],
@@ -26,9 +30,14 @@ EXAMPLES = {
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--provider", choices=["claude", "gemini"], default="claude")
+    provider = ap.parse_args().provider
     out_dir = ROOT / "examples"
     for filename, turns in EXAMPLES.items():
-        copilot = CSMCopilot(on_tool_call=lambda n, i: print(f"  -> {n}({i})", file=sys.stderr))
+        if provider != "claude":
+            filename = filename.replace(".md", f"-{provider}.md")
+        copilot = make_copilot(provider, on_tool_call=lambda n, i: print(f"  -> {n}({i})", file=sys.stderr))
         parts = []
         for q in turns:
             print(f"\n== {q}", file=sys.stderr)

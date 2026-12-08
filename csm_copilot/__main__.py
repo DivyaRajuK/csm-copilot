@@ -36,18 +36,19 @@ def _trace(name: str, tool_input: dict) -> None:
     print(f"  → {name}({args})", file=sys.stderr)
 
 
-def _save(question: str, answer: str) -> Path:
+def _save(question: str, answer: str, label: str) -> Path:
     OUTPUT_DIR.mkdir(exist_ok=True)
     slug = re.sub(r"[^a-z0-9]+", "-", question.lower()).strip("-")[:60]
     path = OUTPUT_DIR / f"{datetime.now():%Y%m%d-%H%M%S}-{slug}.md"
-    path.write_text(f"> **Ask:** {question}\n\n{answer}\n")
+    path.write_text(f"> **Ask:** {question}\n>\n> _Model: {label}_\n\n{answer}\n")
     return path
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="csm-copilot", description="Claude-powered account intelligence for Customer Success.")
+    p = argparse.ArgumentParser(prog="csm-copilot", description="AI account intelligence for Customer Success (Claude or Gemini).")
     p.add_argument("question", nargs="*", help="What you want help with. Omit for an interactive session.")
     p.add_argument("--health", action="store_true", help="Print the rules-based portfolio health table (no API call).")
+    p.add_argument("--provider", choices=["claude", "gemini"], help="Model provider (default: CSM_COPILOT_PROVIDER, else whichever API key is set, else claude).")
     p.add_argument("--no-save", action="store_true", help="Don't write answers to outputs/.")
     args = p.parse_args(argv)
 
@@ -55,9 +56,10 @@ def main(argv: list[str] | None = None) -> int:
         print_health_table()
         return 0
 
-    from .agent import CSMCopilot  # imported late so --health works without the SDK configured
+    from .agent import make_copilot  # imported late so --health works without an SDK configured
 
-    copilot = CSMCopilot(on_tool_call=_trace)
+    copilot = make_copilot(args.provider, on_tool_call=_trace)
+    print(f"[{copilot.provider}: {copilot.model}]", file=sys.stderr)
 
     def handle(q: str) -> None:
         print("\nThinking and pulling account data...", file=sys.stderr)
@@ -65,7 +67,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  ({len(result.tool_calls)} tool calls, {result.input_tokens:,} in / {result.output_tokens:,} out tokens)\n", file=sys.stderr)
         print(result.text)
         if not args.no_save:
-            print(f"\n[saved to {_save(q, result.text)}]", file=sys.stderr)
+            label = f"{copilot.provider} / {copilot.model}"
+            print(f"\n[saved to {_save(q, result.text, label)}]", file=sys.stderr)
 
     if args.question:
         handle(" ".join(args.question))
