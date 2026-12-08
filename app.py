@@ -1,0 +1,344 @@
+"""CSM Copilot web app.
+
+    streamlit run app.py
+
+Three views over the same synthetic book of business:
+  * Ask Copilot  - chat with the agent (Claude or Gemini); see which tools it called
+  * Portfolio    - ARR, risk, renewals and the rules-based health table
+  * Account      - one account in depth, with a one-click QBR prep
+The Portfolio and Account views need no API key.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import date
+
+import altair as alt
+import pandas as pd
+import streamlit as st
+
+from csm_copilot.agent import make_copilot
+from csm_copilot.data import load_book
+from csm_copilot.health import score_account, score_portfolio
+
+st.set_page_config(page_title="CSM Copilot", page_icon=":material/support_agent:", layout="wide")
+
+book = load_book()
+AS_OF = book.as_of
+
+# Status palette (reserved for health tiers; always shown with a text label too)
+TIER_COLORS = {"Green": "#0aac23", "Yellow": "#fbb315", "Red": "#dc3c3d"}
+TIER_ICON = {"Green": "🟢", "Yellow": "🟡", "Red": "🔴"}
+SERIES_BLUE = "#257de0"
+MUTED = "#9c9c9c"
+FEATURE_LABELS = {"dashboards": "Dashboards", "workflow_automation": "Workflow automation",
+                  "integrations": "Integrations", "ai_insights": "AI insights", "mobile": "Mobile"}
+
+ENGINES = {
+    "Claude": dict(provider="claude", env=("ANTHROPIC_API_KEY",), key_help="console.anthropic.com"),
+    "Gemini": dict(provider="gemini", env=("GEMINI_API_KEY", "GOOGLE_API_KEY"), key_help="aistudio.google.com/apikey"),
+}
+
+SUGGESTED = [
+    "Prep me for tomorrow's QBR with Riverbend Health",
+    "Which accounts are at risk this quarter and why?",
+    "Halcyon Logistics just lost their champion. Build me a save plan for the renewal.",
+    "Who renews in the next 90 days, and what should I do this week for each?",
+    "Draft an exec update email to Owen Pratt at Juniper Ridge about the sync fixes.",
+]
+
+
+def money(x: float) -> str:
+    return f"${x / 1000:,.0f}K" if x < 1_000_000 else f"${x / 1_000_000:,.2f}M"
+
+
+# --------------------------------------------------------------------------- sidebar
+with st.sidebar:
+    st.title("CSM Copilot")
+    st.caption(f"Account intelligence for Customer Success · data as of **{AS_OF:%b %d, %Y}**")
+
+    engine = st.segmented_control("AI engine", list(ENGINES), default="Claude", key="engine") or "Claude"
+    cfg = ENGINES[engine]
+    has_env_key = any(os.environ.get(k) for k in cfg["env"]) or (engine == "Claude" and os.path.exists(os.path.expanduser("~/.config/anthropic")))
+    api_key = None
+    if has_env_key:
+        st.caption(f":material/check_circle: {engine} key found in your environment")
+    else:
+        api_key = st.text_input(
+            f"{engine} API key", type="password", key=f"key_{engine}",
+            help=f"Used only in this browser session, never saved. Get one at {cfg['key_help']}.",
+        ) or None
+
+    if st.button("New conversation", icon=":material/refresh:", width="stretch"):
+        st.session_state.pop("chat", None)
+        st.session_state.pop("copilots", None)
+        st.rerun()
+
+    st.divider()
+    st.caption(
+        "All companies, people and numbers are **synthetic**. "
+        "Orbitly is a fictional SaaS vendor. "
+        "[Source on GitHub](https://github.com/DivyaRajuK/csm-copilot)"
+    )
+
+
+# --------------------------------------------------------------------------- agent helpers
+def get_copilot():
+    """One agent per engine, kept for the session so follow-up questions have context."""
+    copilots = st.session_state.setdefault("copilots", {})
+    sig = (cfg["provider"], api_key)
+    if sig not in copilots:
+        client = None
+        if api_key and cfg["provider"] == "claude":
+            import anthropic
+
+            client = anthropic.Anthropic(api_key=api_key)
+        elif api_key and cfg["provider"] == "gemini":
+            from google import genai
+
+            client = genai.Client(api_key=api_key)
+        copilots[sig] = make_copilot(cfg["provider"], client=client, book=book)
+    return copilots[sig]
+
+
+def ready() -> bool:
+    return bool(has_env_key or api_key)
+
+
+def run_ask(question: str) -> None:
+    """Ask the agent, streaming its tool calls into a status box, and record the turn."""
+    chat = st.session_state.setdefault("chat", [])
+    chat.append({"role": "user", "content": question})
+    with st.chat_message("user"):
+        st.markdown(question)
+    with st.chat_message("assistant", avatar=":material/support_agent:"):
+        copilot = get_copilot()
+        calls: list[str] = []
+        with st.status(f"Pulling account data with {engine}...", expanded=True) as status:
+            def on_tool(name: str, args: dict) -> None:
+                label = f"`{name}`" + (f" · {', '.join(str(v) for v in args.values())}" if args else "")
+                calls.append(label)
+                status.write(label)
+
+            copilot.on_tool_call = on_tool
+            try:
+                result = copilot.ask(question)
+            except Exception as e:  # surface API/auth errors in the UI instead of a stack trace
+                status.update(label="Something went wrong", state="error")
+                st.error(f"{type(e).__name__}: {e}")
+                chat.pop()
+                return
+            status.update(
+                label=f"Used {len(calls)} data tools · {result.input_tokens:,} in / {result.output_tokens:,} out tokens",
+                state="complete", expanded=False,
+            )
+        st.markdown(result.text)
+    chat.append({"role": "assistant", "content": result.text, "tools": calls, "engine": f"{engine} · {copilot.model}"})
+    st.rerun()
+
+
+def render_chat() -> None:
+    for i, msg in enumerate(st.session_state.get("chat", [])):
+        if msg["role"] == "user":
+            with st.chat_message("user"):
+                st.markdown(msg["content"])
+            continue
+        with st.chat_message("assistant", avatar=":material/support_agent:"):
+            with st.expander(f"{msg['engine']} · used {len(msg['tools'])} data tools"):
+                for t in msg["tools"]:
+                    st.markdown(f"- {t}")
+            st.markdown(msg["content"])
+            st.download_button(
+                "Download as Markdown", msg["content"], file_name=f"csm-copilot-{i}.md",
+                icon=":material/download:", key=f"dl_{i}",
+            )
+
+
+# --------------------------------------------------------------------------- tabs
+tab_ask, tab_portfolio, tab_account = st.tabs([
+    ":material/chat: Ask Copilot", ":material/monitoring: Portfolio", ":material/apartment: Account",
+])
+
+# ---- Ask Copilot -----------------------------------------------------------
+with tab_ask:
+    if not st.session_state.get("chat"):
+        st.subheader("What do you need for your book today?")
+        st.caption(
+            "CSM Copilot pulls usage, support, NPS, stakeholder and CRM data, reasons over it, and drafts "
+            "client-ready output. Every claim is cited back to the data."
+        )
+        picked = st.pills("Try one", SUGGESTED, key="suggested", label_visibility="collapsed")
+        if picked:
+            st.session_state["pending"] = picked
+    render_chat()
+    if not ready():
+        st.info(f"Add a {engine} API key in the sidebar to chat. The Portfolio and Account tabs work without one.", icon=":material/key:")
+
+question = st.chat_input("Ask about an account or your portfolio...", disabled=not ready())
+pending = question or st.session_state.pop("pending", None)
+if pending and ready():
+    st.session_state.pop("suggested", None)
+    with tab_ask:
+        run_ask(pending)
+
+# ---- Portfolio -------------------------------------------------------------
+with tab_portfolio:
+    scored = score_portfolio(book)
+    accounts = {a["account_id"]: a for a in book.accounts}
+    total = sum(a["arr"] for a in book.accounts)
+    risky = [s for s in scored if s["at_risk"]]
+    at_risk_arr = sum(s["arr"] for s in risky)
+    renewing = [s for s in scored if 0 <= s["days_to_renewal"] <= 90]
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Book ARR", money(total), f"{len(book.accounts)} accounts", delta_color="off", delta_arrow="off", border=True)
+    c2.metric("ARR at risk", money(at_risk_arr), f"{at_risk_arr / total:.0%} of book", delta_color="off", delta_arrow="off", border=True)
+    c3.metric("Accounts at risk", len(risky), f"of {len(book.accounts)}", delta_color="off", delta_arrow="off", border=True)
+    c4.metric("Renewing in 90 days", money(sum(s["arr"] for s in renewing)), f"{len(renewing)} accounts", delta_color="off", delta_arrow="off", border=True)
+
+    st.subheader("Account health")
+    st.caption("Rules-based score out of 100: adoption 25, usage trend 20, breadth 10, support 15, sentiment 15, relationship 15. "
+               "Green ≥ 75, Yellow 55–74, Red < 55.")
+    rows = []
+    for s in scored:
+        a = accounts[s["account_id"]]
+        rows.append({
+            "Account": s["name"], "Segment": a["segment"], "ARR": s["arr"],
+            "Health": s["score"], "Tier": f"{TIER_ICON[s['tier']]} {s['tier']}",
+            "At risk": "Yes" if s["at_risk"] else "",
+            "Renewal": date.fromisoformat(s["renewal"]), "Days to renewal": s["days_to_renewal"],
+            "Top concern": s["negative_drivers"][0] if s["negative_drivers"] else "",
+        })
+    df = pd.DataFrame(rows)
+    st.dataframe(
+        df, hide_index=True, width="stretch",
+        column_config={
+            "ARR": st.column_config.NumberColumn(format="dollar"),
+            "Health": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d"),
+            "Renewal": st.column_config.DateColumn(format="MMM D, YYYY"),
+            "Top concern": st.column_config.TextColumn(width="large"),
+        },
+    )
+
+    st.subheader("Where the ARR sits")
+    st.caption("ARR by account, colored by health tier. Hover a bar for details.")
+    chart_df = df.assign(TierName=[s["tier"] for s in scored]).sort_values("ARR", ascending=False)
+    bars = (
+        alt.Chart(chart_df)
+        .mark_bar(cornerRadiusEnd=4, height=18)
+        .encode(
+            y=alt.Y("Account:N", sort=list(chart_df["Account"]), title=None,
+                    axis=alt.Axis(labelLimit=220)),
+            x=alt.X("ARR:Q", title="ARR", axis=alt.Axis(format="$,.0f", grid=True, gridOpacity=0.3)),
+            color=alt.Color("TierName:N", title="Health tier",
+                            scale=alt.Scale(domain=list(TIER_COLORS), range=list(TIER_COLORS.values())),
+                            legend=alt.Legend(orient="top")),
+            tooltip=[alt.Tooltip("Account:N"), alt.Tooltip("ARR:Q", format="$,.0f"), alt.Tooltip("Tier:N"),
+                     alt.Tooltip("Health:Q"), alt.Tooltip("Days to renewal:Q")],
+        )
+        .properties(height=36 * len(chart_df))
+    )
+    labels = bars.mark_text(align="left", dx=6).encode(
+        text=alt.Text("ARR:Q", format="$,.0f"), color=alt.value("#666666"))
+    st.altair_chart(bars + labels, width="stretch")
+
+# ---- Account ---------------------------------------------------------------
+with tab_account:
+    names = [a["name"] for a in sorted(book.accounts, key=lambda a: a["name"])]
+    name = st.selectbox("Account", names, index=names.index("Riverbend Health"))
+    acct = book.resolve_account(name)
+    aid = acct["account_id"]
+    s = score_account(book, aid)
+    nps = book.for_account(book.nps, aid)
+
+    head_l, head_r = st.columns([3, 1], vertical_alignment="bottom")
+    head_l.markdown(f"### {acct['name']}")
+    head_l.caption(f"{acct['industry']} · {acct['segment']} · {acct['plan']} plan · customer since {acct['start']}")
+    if head_r.button("Prep my QBR with Copilot", icon=":material/auto_awesome:", type="primary",
+                     width="stretch", disabled=not ready()):
+        st.session_state["pending"] = f"Prep me for my next QBR with {acct['name']}"
+        st.toast("Working on it in the Ask Copilot tab", icon=":material/auto_awesome:")
+        st.rerun()
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("ARR", money(acct["arr"]), f"{acct['seats']} seats", delta_color="off", delta_arrow="off", border=True)
+    m2.metric("Renewal", f"{date.fromisoformat(acct['renewal']):%b %d, %Y}", f"in {s['days_to_renewal']} days", delta_color="off", delta_arrow="off", border=True)
+    m3.metric("Health", f"{s['score']} / 100", f"{TIER_ICON[s['tier']]} {s['tier']}" + (" · at risk" if s["at_risk"] else ""), delta_color="off", delta_arrow="off", border=True)
+    avg_nps = sum(r["score"] for r in nps) / len(nps) if nps else None
+    m4.metric("Avg NPS score", f"{avg_nps:.1f}" if avg_nps is not None else "n/a", f"{len(nps)} responses", delta_color="off", delta_arrow="off", border=True)
+
+    meetings = [m for m in book.meta.get("upcoming_meetings", []) if m["account_id"] == aid]
+    for m in meetings:
+        st.info(f"**Upcoming:** {m['type']} on {date.fromisoformat(m['date']):%a %b %d}", icon=":material/event:")
+    for f in s["commercial_flags"]:
+        st.warning(f, icon=":material/flag:")
+
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**What's working**")
+        for d in s["positive_drivers"]:
+            st.markdown(f":green[:material/check_circle:] {d}")
+        for e in s["expansion_signals"]:
+            st.markdown(f":blue[:material/trending_up:] Expansion: {e}")
+    with right:
+        st.markdown("**What to watch**")
+        for d in s["negative_drivers"]:
+            st.markdown(f":orange[:material/error:] {d}")
+
+    st.markdown("**Health score breakdown**")
+    comp = pd.DataFrame([
+        {"Component": k.title(), "Points": int(v.split("/")[0]), "Max": int(v.split("/")[1])}
+        for k, v in s["components"].items()
+    ])
+    st.dataframe(comp.assign(Score=comp.Points / comp.Max * 100)[["Component", "Score", "Points", "Max"]],
+                 hide_index=True, width="stretch",
+                 column_config={"Score": st.column_config.ProgressColumn("Share of max", min_value=0, max_value=100, format="%.0f%%")})
+
+    st.markdown("**Usage over the last 12 months**")
+    usage = pd.DataFrame(sorted(book.for_account(book.usage, aid), key=lambda r: r["month"]))
+    usage["Month"] = pd.to_datetime(usage["month"])
+    u_l, u_r = st.columns([3, 2])
+    with u_l:
+        base = alt.Chart(usage).encode(x=alt.X("Month:T", title=None, axis=alt.Axis(format="%b %y")))
+        line = base.mark_line(color=SERIES_BLUE, strokeWidth=2, point=alt.OverlayMarkDef(size=60, filled=True)).encode(
+            y=alt.Y("monthly_active_users:Q", title="Monthly active users", scale=alt.Scale(zero=True)),
+            tooltip=[alt.Tooltip("Month:T", format="%b %Y"), alt.Tooltip("monthly_active_users:Q", title="Active users"),
+                     alt.Tooltip("seats_purchased:Q", title="Seats")],
+        )
+        seats = alt.Chart(usage.tail(1)).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(y="seats_purchased:Q")
+        seats_lbl = (alt.Chart(usage.tail(1)).mark_text(align="right", dy=-8, color=MUTED)
+                     .encode(x="Month:T", y="seats_purchased:Q", text=alt.value("Seats purchased")))
+        st.altair_chart(line + seats + seats_lbl, width="stretch")
+    with u_r:
+        latest = usage.iloc[-1]
+        feats = pd.DataFrame([
+            {"Product area": FEATURE_LABELS[f], "Share": latest[f"{f}_users"] / max(latest["monthly_active_users"], 1)}
+            for f in FEATURE_LABELS
+        ])
+        fbars = alt.Chart(feats).mark_bar(color=SERIES_BLUE, cornerRadiusEnd=4, height=16).encode(
+            y=alt.Y("Product area:N", sort=alt.EncodingSortField("Share", order="descending"), title=None,
+                    axis=alt.Axis(labelLimit=200)),
+            x=alt.X("Share:Q", title=f"Share of active users, {latest['month']}", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
+            tooltip=[alt.Tooltip("Product area:N"), alt.Tooltip("Share:Q", format=".0%")],
+        )
+        rule = alt.Chart(pd.DataFrame({"x": [0.25]})).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(x="x:Q")
+        st.altair_chart(fbars + rule, width="stretch")
+        st.caption("Dashed line: 25% adoption, the bar for counting an area as adopted.")
+
+    t1, t2, t3, t4 = st.tabs(["Stakeholders", "Support tickets", "Customer feedback", "Activity notes"])
+    with t1:
+        contacts_df = pd.DataFrame(book.for_account(book.contacts, aid)).drop(columns=["account_id", "contact_id"])
+        contacts_df.columns = ["Name", "Title", "Sentiment", "Role", "Status", "Last touch"]
+        st.dataframe(contacts_df, hide_index=True, width="stretch")
+    with t2:
+        tk = pd.DataFrame(sorted(book.for_account(book.tickets, aid), key=lambda t: t["opened"], reverse=True))
+        tk = tk.drop(columns=["account_id"])
+        tk.columns = ["Ticket", "Opened", "Closed", "Priority", "Category", "Subject", "Status", "CSAT (1-5)"]
+        st.dataframe(tk, hide_index=True, width="stretch")
+    with t3:
+        for r in nps:
+            st.markdown(f"**{r['score']}/10** · {r['respondent']} · {r['date']}  \n> {r['verbatim']}")
+    with t4:
+        for n in sorted(book.for_account(book.notes, aid), key=lambda n: n["date"], reverse=True):
+            st.markdown(f"**{n['date']} · {n['type']}** ({n['author']})  \n{n['summary']}")

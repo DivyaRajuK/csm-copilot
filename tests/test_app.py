@@ -1,0 +1,41 @@
+"""Smoke test for the Streamlit UI: every view renders without an API key, and chat works with a fake agent."""
+
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+import csm_copilot.agent as agent
+from csm_copilot.agent import ToolCall, TurnResult
+
+APP = str(Path(__file__).resolve().parent.parent / "app.py")
+
+
+def test_views_render_without_key(monkeypatch):
+    for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception
+    assert at.metric[0].value == "$1.31M"
+    at.selectbox[0].set_value("Halcyon Logistics").run()
+    assert not at.exception
+    assert any(m.value == "36 / 100" for m in at.metric)
+
+
+class FakeCopilot:
+    provider, model = "claude", "fake"
+
+    def __init__(self, **kwargs):
+        self.on_tool_call = None
+
+    def ask(self, q):
+        self.on_tool_call("get_portfolio_risk", {})
+        return TurnResult(text="**Bottom line:** 5 accounts at risk.", tool_calls=[ToolCall("get_portfolio_risk", {}, False)])
+
+
+def test_chat_with_fake_agent(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    monkeypatch.setattr(agent, "make_copilot", lambda provider=None, **kw: FakeCopilot(**kw))
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.chat_input[0].set_value("Which accounts are at risk?").run()
+    assert not at.exception
+    assert any("5 accounts at risk" in m.value for m in at.markdown)

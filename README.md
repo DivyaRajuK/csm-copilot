@@ -27,6 +27,8 @@ first version, so the CSM's time goes to the conversation, not the prep.
 It's also a working example of how I think about customer health: what signals matter, how to weigh
 them, and where a model's score should be overruled by context.
 
+![CSM Copilot portfolio view](docs/ui-portfolio.png)
+
 ## What it does
 
 | Ask | What you get |
@@ -117,7 +119,7 @@ pip install -r requirements-dev.txt
 
 # No API key needed:
 python -m csm_copilot --health        # portfolio health table
-pytest                                # offline tests, incl. the agent loop with a fake client
+pytest                                # offline tests: agent loops, tools, health model, web app
 
 # With Claude:
 ant auth login                        # or: export ANTHROPIC_API_KEY=...
@@ -130,6 +132,27 @@ python -m csm_copilot --provider gemini "Which accounts are at risk this quarter
 ```
 
 Answers print to the terminal and are saved as Markdown in `outputs/`.
+
+### Web app
+
+```bash
+streamlit run app.py
+```
+
+Opens at http://localhost:8501 with three views:
+
+* **Ask Copilot**: chat with the agent, pick Claude or Gemini in the sidebar, see which data tools it used,
+  and download any answer as Markdown. Suggested asks get you started.
+* **Portfolio**: book ARR, ARR at risk, renewals in the next 90 days, the health table and ARR by tier.
+* **Account**: one account in depth, with health drivers, score breakdown, usage trend, feature adoption,
+  stakeholders, tickets, NPS verbatims and notes, plus a one-click "Prep my QBR with Copilot".
+
+Portfolio and Account work without an API key. For chat, the app uses the key in your environment, or you
+can paste one in the sidebar (kept only for that browser session).
+
+| Ask Copilot | Account |
+|---|---|
+| ![Ask view](docs/ui-ask.png) | ![Account view](docs/ui-account.png) |
 
 | Setting | Claude | Gemini |
 |---|---|---|
@@ -168,6 +191,7 @@ csm_copilot/
   prompts.py    system prompt (the CSM playbook)
   data.py       loads ./data
   __main__.py   CLI
+app.py          Streamlit web app
 data/           synthetic book of business
 scripts/        data generator, example runner
 tests/          offline tests
