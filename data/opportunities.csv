@@ -1,0 +1,9 @@
+opportunity_id,account_id,type,name,arr_delta,stage,close_date
+OPP-901,ACC-001,Expansion,Revenue cycle automation (40 seats + Workflow Automation Pro),48000,Proposal,2027-03-31
+OPP-902,ACC-001,Renewal,FY27 renewal,186000,Not started,2027-03-31
+OPP-903,ACC-002,Renewal,FY27 renewal,142000,At risk,2027-01-31
+OPP-904,ACC-003,Renewal,FY27 renewal,96000,At risk,2027-02-15
+OPP-905,ACC-005,Expansion,Quality team rollout (35 seats),30000,Discovery,2027-03-15
+OPP-906,ACC-006,Renewal,FY27 renewal (downgrade requested),64000,Negotiation,2027-01-15
+OPP-907,ACC-009,Renewal,FY27 renewal,28000,Verbal commit,2027-02-28
+OPP-908,ACC-012,Renewal,FY27 renewal,104000,Commit,2027-03-01

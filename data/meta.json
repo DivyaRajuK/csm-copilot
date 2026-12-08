@@ -1,0 +1,27 @@
+{
+  "vendor": "Orbitly (fictional)",
+  "as_of": "2026-12-08",
+  "fiscal_note": "Fiscal year = calendar year. 'This quarter' = Q4 2026; 'next 90 days' renewals = through 2027-03-08.",
+  "upcoming_meetings": [
+    {
+      "account_id": "ACC-001",
+      "type": "QBR",
+      "date": "2026-12-09",
+      "attendees": [
+        "C-101",
+        "C-102",
+        "C-104"
+      ]
+    },
+    {
+      "account_id": "ACC-003",
+      "type": "Escalation review",
+      "date": "2026-12-11",
+      "attendees": [
+        "C-301",
+        "C-302"
+      ]
+    }
+  ],
+  "disclaimer": "All companies, people and figures are synthetic and generated for demonstration."
+}

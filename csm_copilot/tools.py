@@ -1,0 +1,271 @@
+"""Tools the agent can call. Each one is a thin, read-only query over the
+synthetic book of business. Claude decides which to call and in what order.
+
+Design choices worth calling out:
+  * Tools return compact JSON with source ids (ticket ids, note dates) so the
+    model can cite evidence in client-ready output.
+  * The health score is computed here, in code, not by the model.
+  * Unknown accounts return a helpful error listing valid names instead of
+    raising, so the agent can recover on its own.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date, timedelta
+from typing import Any, Callable
+
+from .data import BookOfBusiness, load_book
+from .health import score_account, score_portfolio
+
+ACCOUNT_PARAM = {
+    "type": "string",
+    "description": "Account name (partial match is fine, e.g. 'Riverbend') or account id (e.g. 'ACC-001').",
+}
+
+TOOL_DEFINITIONS: list[dict] = [
+    {
+        "name": "list_accounts",
+        "description": (
+            "List every account in the book of business with ARR, plan, renewal date, health score and tier. "
+            "Use this first when the question is about the whole portfolio or you need to find an account."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "segment": {"type": "string", "enum": ["Enterprise", "Mid-Market", "SMB"], "description": "Optional segment filter."},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_account_snapshot",
+        "description": (
+            "One-page snapshot of an account: contract and commercial details, rules-based health score with "
+            "the positive/negative drivers behind it, commercial risk flags, success plan objectives, open "
+            "opportunities and any upcoming scheduled meeting."
+        ),
+        "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
+    },
+    {
+        "name": "get_usage_trends",
+        "description": "Monthly product usage for an account: active users vs seats, sessions, and users per product area (dashboards, workflow_automation, integrations, ai_insights, mobile).",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "account": ACCOUNT_PARAM,
+                "months": {"type": "integer", "minimum": 1, "maximum": 12, "description": "How many recent months to return (default 6)."},
+            },
+            "required": ["account"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_support_tickets",
+        "description": "Support tickets for an account with priority, category, status, dates and CSAT.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "account": ACCOUNT_PARAM,
+                "status": {"type": "string", "enum": ["open", "closed", "all"], "description": "Default 'all'."},
+            },
+            "required": ["account"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_customer_feedback",
+        "description": "NPS survey responses (score 0-10 and verbatim comment) for an account.",
+        "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
+    },
+    {
+        "name": "get_stakeholder_map",
+        "description": "Customer contacts with title, role in the buying group, sentiment (Champion/Supporter/Neutral/Detractor/Unknown), status (active, new, departed) and last touch date.",
+        "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
+    },
+    {
+        "name": "get_activity_notes",
+        "description": "CRM activity log for an account: call notes, QBR notes, emails, escalation reviews, newest first.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "account": ACCOUNT_PARAM,
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Max notes to return (default 10)."},
+            },
+            "required": ["account"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_upcoming_renewals",
+        "description": "Accounts renewing within the next N days, with ARR, health tier and renewal opportunity stage.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"days_ahead": {"type": "integer", "minimum": 1, "maximum": 365, "description": "Window in days (default 90)."}},
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_portfolio_risk",
+        "description": (
+            "Portfolio-wide risk view: every account flagged at risk by the health model, sorted by score, with drivers, "
+            "commercial flags and ARR at stake. Also returns total ARR and ARR at risk."
+        ),
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+]
+
+
+class ToolError(Exception):
+    pass
+
+
+def _account(book: BookOfBusiness, ref: str) -> dict:
+    acct = book.resolve_account(ref)
+    if acct is None:
+        names = ", ".join(a["name"] for a in book.accounts)
+        raise ToolError(f"No unique account matches '{ref}'. Known accounts: {names}")
+    return acct
+
+
+def list_accounts(book: BookOfBusiness, segment: str | None = None) -> dict:
+    rows = []
+    for s in score_portfolio(book):
+        acct = book.resolve_account(s["account_id"])
+        if segment and acct["segment"] != segment:
+            continue
+        rows.append({
+            "account_id": acct["account_id"], "name": acct["name"], "segment": acct["segment"],
+            "industry": acct["industry"], "plan": acct["plan"], "arr": acct["arr"], "renewal": acct["renewal"],
+            "health_score": s["score"], "tier": s["tier"], "at_risk": s["at_risk"],
+        })
+    return {"as_of": book.meta["as_of"], "accounts": sorted(rows, key=lambda r: -r["arr"])}
+
+
+def get_account_snapshot(book: BookOfBusiness, account: str) -> dict:
+    acct = _account(book, account)
+    aid = acct["account_id"]
+    contacts = {c["contact_id"]: c for c in book.contacts}
+    meetings = [
+        {**m, "attendees": [f"{contacts[c]['name']} ({contacts[c]['title']})" for c in m["attendees"] if c in contacts]}
+        for m in book.meta.get("upcoming_meetings", [])
+        if m["account_id"] == aid
+    ]
+    return {
+        "as_of": book.meta["as_of"],
+        "account": acct,
+        "health": score_account(book, aid),
+        "success_plan": book.success_plans.get(aid, {"objectives": [], "note": "No documented success plan"}),
+        "opportunities": book.for_account(book.opportunities, aid),
+        "upcoming_meetings": meetings,
+    }
+
+
+def get_usage_trends(book: BookOfBusiness, account: str, months: int = 6) -> dict:
+    acct = _account(book, account)
+    rows = sorted(book.for_account(book.usage, acct["account_id"]), key=lambda r: r["month"])[-months:]
+    return {
+        "account": acct["name"],
+        "note": "monthly_active_users is distinct users that month; *_users columns are users active in that product area.",
+        "months": [{k: v for k, v in r.items() if k != "account_id"} for r in rows],
+    }
+
+
+def get_support_tickets(book: BookOfBusiness, account: str, status: str = "all") -> dict:
+    acct = _account(book, account)
+    rows = book.for_account(book.tickets, acct["account_id"])
+    if status != "all":
+        rows = [t for t in rows if t["status"] == status]
+    rows = sorted(rows, key=lambda t: t["opened"], reverse=True)
+    rated = [t["csat"] for t in rows if t["csat"] is not None]
+    return {
+        "account": acct["name"],
+        "count": len(rows),
+        "avg_csat_1_to_5": round(sum(rated) / len(rated), 2) if rated else None,
+        "tickets": [{k: v for k, v in t.items() if k != "account_id"} for t in rows],
+    }
+
+
+def get_customer_feedback(book: BookOfBusiness, account: str) -> dict:
+    acct = _account(book, account)
+    rows = book.for_account(book.nps, acct["account_id"])
+    promoters = sum(r["score"] >= 9 for r in rows)
+    detractors = sum(r["score"] <= 6 for r in rows)
+    return {
+        "account": acct["name"],
+        "responses": [{k: v for k, v in r.items() if k != "account_id"} for r in rows],
+        "nps": round(100 * (promoters - detractors) / len(rows)) if rows else None,
+        "note": "NPS = %promoters(9-10) - %detractors(0-6). Small sample sizes; treat as directional.",
+    }
+
+
+def get_stakeholder_map(book: BookOfBusiness, account: str) -> dict:
+    acct = _account(book, account)
+    return {"account": acct["name"], "contacts": [{k: v for k, v in c.items() if k != "account_id"} for c in book.for_account(book.contacts, acct["account_id"])]}
+
+
+def get_activity_notes(book: BookOfBusiness, account: str, limit: int = 10) -> dict:
+    acct = _account(book, account)
+    rows = sorted(book.for_account(book.notes, acct["account_id"]), key=lambda n: n["date"], reverse=True)[:limit]
+    return {"account": acct["name"], "notes": [{k: v for k, v in n.items() if k != "account_id"} for n in rows]}
+
+
+def get_upcoming_renewals(book: BookOfBusiness, days_ahead: int = 90) -> dict:
+    end = book.as_of + timedelta(days=days_ahead)
+    out = []
+    for acct in book.accounts:
+        r = date.fromisoformat(acct["renewal"])
+        if book.as_of <= r <= end:
+            s = score_account(book, acct["account_id"])
+            opp = next((o for o in book.for_account(book.opportunities, acct["account_id"]) if o["type"] == "Renewal"), None)
+            out.append({
+                "name": acct["name"], "arr": acct["arr"], "renewal": acct["renewal"], "days_to_renewal": (r - book.as_of).days,
+                "health_score": s["score"], "tier": s["tier"], "renewal_stage": opp["stage"] if opp else "No renewal opp in CRM",
+                "commercial_flags": s["commercial_flags"],
+            })
+    out.sort(key=lambda r: r["renewal"])
+    return {"as_of": book.meta["as_of"], "window_end": end.isoformat(), "renewals": out, "arr_renewing": sum(r["arr"] for r in out)}
+
+
+def get_portfolio_risk(book: BookOfBusiness) -> dict:
+    scored = score_portfolio(book)
+    risky = [s for s in scored if s["at_risk"]]
+    total = sum(a["arr"] for a in book.accounts)
+    at_risk = sum(s["arr"] for s in risky)
+    return {
+        "as_of": book.meta["as_of"],
+        "fiscal_note": book.meta.get("fiscal_note"),
+        "total_arr": total,
+        "arr_at_risk": at_risk,
+        "pct_arr_at_risk": round(100 * at_risk / total, 1),
+        "at_risk_accounts": risky,
+        "healthy_accounts": [{"name": s["name"], "score": s["score"], "tier": s["tier"], "arr": s["arr"]} for s in scored if not s["at_risk"]],
+        "method": "Rules-based health score (adoption, usage trend, breadth, support, sentiment, relationship). At risk = Red, or Yellow renewing within 120 days, or downgrade / evaluating-alternatives signals.",
+    }
+
+
+_HANDLERS: dict[str, Callable[..., dict]] = {
+    "list_accounts": list_accounts,
+    "get_account_snapshot": get_account_snapshot,
+    "get_usage_trends": get_usage_trends,
+    "get_support_tickets": get_support_tickets,
+    "get_customer_feedback": get_customer_feedback,
+    "get_stakeholder_map": get_stakeholder_map,
+    "get_activity_notes": get_activity_notes,
+    "get_upcoming_renewals": get_upcoming_renewals,
+    "get_portfolio_risk": get_portfolio_risk,
+}
+
+
+def run_tool(name: str, tool_input: dict[str, Any], book: BookOfBusiness | None = None) -> tuple[str, bool]:
+    """Execute a tool call. Returns (json_text, is_error)."""
+    book = book or load_book()
+    handler = _HANDLERS.get(name)
+    if handler is None:
+        return json.dumps({"error": f"Unknown tool '{name}'"}), True
+    try:
+        return json.dumps(handler(book, **(tool_input or {})), default=str), False
+    except ToolError as e:
+        return json.dumps({"error": str(e)}), True
+    except TypeError as e:  # bad / missing arguments
+        return json.dumps({"error": f"Invalid arguments for {name}: {e}"}), True

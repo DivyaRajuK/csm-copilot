@@ -1,0 +1,82 @@
+{
+  "ACC-001": {
+    "objectives": [
+      {
+        "goal": "Single operational view across all 3 hospitals",
+        "metric": "Throughput dashboards live at all sites",
+        "status": "Achieved (2026-06)"
+      },
+      {
+        "goal": "Reduce ED boarding time",
+        "metric": "-10% vs 2025 baseline",
+        "status": "On track: -11% customer-reported (Q3)"
+      },
+      {
+        "goal": "Automate revenue cycle follow-up",
+        "metric": "3 workflows live; 20% faster denial resolution",
+        "status": "Scoped (2026-11), not started"
+      },
+      {
+        "goal": "Reliable EHR data feed",
+        "metric": "<1 data incident per quarter",
+        "status": "At risk: open P2 T-5101"
+      }
+    ]
+  },
+  "ACC-002": {
+    "objectives": [
+      {
+        "goal": "Lane-planning automation pilot",
+        "metric": "Pilot live in 2 regions",
+        "status": "Paused after sponsor departure"
+      },
+      {
+        "goal": "Dispatcher adoption",
+        "metric": "80% weekly active dispatchers",
+        "status": "Off track (~45%)"
+      }
+    ]
+  },
+  "ACC-003": {
+    "objectives": [
+      {
+        "goal": "Real-time member service dashboards",
+        "metric": "Data fresh by 7am daily",
+        "status": "Off track: 3 sync incidents in Nov"
+      },
+      {
+        "goal": "Loan portfolio analytics",
+        "metric": "Live by Q1 2027",
+        "status": "Blocked by sync issues"
+      }
+    ]
+  },
+  "ACC-004": {
+    "objectives": [
+      {
+        "goal": "Store manager activation",
+        "metric": "150 managers active",
+        "status": "Off track: 60 active"
+      }
+    ]
+  },
+  "ACC-005": {
+    "objectives": [
+      {
+        "goal": "Lab ops visibility",
+        "metric": "All labs on dashboards",
+        "status": "Achieved"
+      },
+      {
+        "goal": "Predictive instrument maintenance",
+        "metric": "AI insights alerts in use",
+        "status": "Achieved"
+      },
+      {
+        "goal": "Expand to Quality team",
+        "metric": "35 seats in Q1 2027",
+        "status": "Pilot in progress"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+[project]
+name = "csm-copilot"
+version = "0.1.0"
+description = "A Claude-powered account intelligence agent for Customer Success (synthetic data)."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["anthropic>=2.18,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+csm-copilot = "csm_copilot.__main__:main"
+
+[tool.setuptools]
+packages = ["csm_copilot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

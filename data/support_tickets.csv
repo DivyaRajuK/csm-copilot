@@ -1,0 +1,40 @@
+ticket_id,account_id,opened,closed,priority,category,subject,status,csat
+T-5101,ACC-001,2026-11-20,,P2,Integrations,EHR scheduling feed drops encounters with missing provider IDs,open,
+T-5074,ACC-001,2026-10-02,2026-10-06,P3,How-to,Building a denial-rate dashboard for revenue cycle,closed,5
+T-5060,ACC-001,2026-09-11,2026-09-12,P3,Access,SSO group mapping for new nursing managers,closed,5
+T-5203,ACC-002,2026-11-09,2026-11-21,P3,Billing,Request for seat count and contract terms ahead of renewal,closed,3
+T-5190,ACC-002,2026-10-14,2026-10-15,P3,Access,Transfer admin rights from departed VP,closed,4
+T-5301,ACC-003,2026-11-03,2026-11-10,P1,Data sync,Core banking nightly sync failed; dashboards stale for member services,closed,2
+T-5318,ACC-003,2026-11-17,2026-11-19,P1,Data sync,Nightly sync failed again after vendor patch,closed,1
+T-5342,ACC-003,2026-12-01,,P1,Data sync,Partial sync: loan accounts missing since 11/30,open,
+T-5345,ACC-003,2026-12-02,,P2,Performance,Member dashboard load times > 20s,open,
+T-5401,ACC-004,2026-08-02,2026-08-09,P3,Onboarding,POS integration setup questions,closed,4
+T-5422,ACC-004,2026-10-11,,P3,Onboarding,Store managers can't find their regional dashboards,open,
+T-5502,ACC-005,2026-11-15,2026-11-16,P3,Access,Provision access for Quality team pilot (8 users),closed,5
+T-5605,ACC-006,2026-11-12,2026-11-14,P3,Billing,Asked for pricing on moving from Growth to Starter plan,closed,3
+T-6001,ACC-001,2026-06-23,2026-06-27,P3,How-to,Question about filtering a dashboard by region,closed,5
+T-6002,ACC-001,2026-10-03,2026-10-03,P3,Performance,Report slow to load on Monday mornings,closed,5
+T-6003,ACC-002,2026-09-12,2026-09-15,P3,Bug,Chart legend overlaps on small screens,closed,4
+T-6004,ACC-002,2026-11-17,2026-11-17,P3,How-to,Scheduling a weekly PDF export,closed,5
+T-6005,ACC-003,2026-10-30,2026-10-30,P3,Integrations,Warehouse connector credentials rotation,closed,4
+T-6006,ACC-003,2026-10-25,2026-10-28,P3,Performance,Report slow to load on Monday mornings,closed,5
+T-6007,ACC-004,2026-07-13,2026-07-16,P3,Access,Add new users to SSO group,closed,3
+T-6008,ACC-004,2026-10-20,2026-10-23,P3,Bug,Chart legend overlaps on small screens,closed,4
+T-6009,ACC-005,2026-06-24,2026-06-27,P3,Integrations,Warehouse connector credentials rotation,closed,5
+T-6010,ACC-005,2026-08-26,2026-08-27,P3,How-to,Question about filtering a dashboard by region,closed,5
+T-6011,ACC-006,2026-09-29,2026-10-01,P3,Integrations,Warehouse connector credentials rotation,closed,4
+T-6012,ACC-006,2026-08-26,2026-08-30,P3,Bug,Chart legend overlaps on small screens,closed,5
+T-6013,ACC-007,2026-09-19,2026-09-20,P3,Integrations,Warehouse connector credentials rotation,closed,4
+T-6014,ACC-008,2026-10-05,2026-10-09,P3,How-to,Question about filtering a dashboard by region,closed,4
+T-6015,ACC-008,2026-09-04,2026-09-05,P3,How-to,Question about filtering a dashboard by region,closed,4
+T-6016,ACC-008,2026-10-07,2026-10-07,P3,Performance,Report slow to load on Monday mornings,closed,3
+T-6017,ACC-008,2026-07-01,2026-07-02,P3,How-to,Scheduling a weekly PDF export,closed,4
+T-6018,ACC-009,2026-06-29,2026-06-29,P3,How-to,Scheduling a weekly PDF export,closed,5
+T-6019,ACC-009,2026-10-26,2026-10-30,P3,How-to,Scheduling a weekly PDF export,closed,5
+T-6020,ACC-009,2026-10-31,2026-10-31,P3,How-to,Scheduling a weekly PDF export,closed,4
+T-6021,ACC-010,2026-09-29,2026-10-03,P3,Access,Add new users to SSO group,closed,5
+T-6022,ACC-011,2026-09-22,2026-09-22,P3,How-to,Scheduling a weekly PDF export,closed,4
+T-6023,ACC-012,2026-10-30,2026-10-30,P3,Performance,Report slow to load on Monday mornings,closed,5
+T-6024,ACC-012,2026-08-28,2026-09-01,P3,Integrations,Warehouse connector credentials rotation,closed,3
+T-6025,ACC-012,2026-08-05,2026-08-09,P3,How-to,Question about filtering a dashboard by region,closed,4
+T-6026,ACC-012,2026-11-17,2026-11-21,P3,Performance,Report slow to load on Monday mornings,closed,5
