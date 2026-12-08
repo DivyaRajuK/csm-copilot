@@ -117,21 +117,28 @@ class CSMCopilot:
         return result
 
 
-PROVIDERS = ("claude", "gemini")
+PROVIDERS = ("claude", "gemini", "openai")
+
+PROVIDER_KEYS = {
+    "claude": ("ANTHROPIC_API_KEY",),
+    "gemini": ("GEMINI_API_KEY", "GOOGLE_API_KEY"),
+    "openai": ("OPENAI_API_KEY",),
+}
 
 
 def default_provider() -> str:
-    """CSM_COPILOT_PROVIDER wins; otherwise pick whichever API key is set (Claude first)."""
+    """CSM_COPILOT_PROVIDER wins; otherwise the first provider whose API key is set (Claude, Gemini, OpenAI)."""
     chosen = os.environ.get("CSM_COPILOT_PROVIDER", "").strip().lower()
     if chosen:
         return chosen
-    if not os.environ.get("ANTHROPIC_API_KEY") and (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
-        return "gemini"
+    for provider, keys in PROVIDER_KEYS.items():
+        if any(os.environ.get(k) for k in keys):
+            return provider
     return "claude"
 
 
 def make_copilot(provider: str | None = None, **kwargs: Any):
-    """Build the agent for a provider: 'claude' (default) or 'gemini'."""
+    """Build the agent for a provider: 'claude' (default), 'gemini' or 'openai'."""
     provider = (provider or default_provider()).lower()
     if provider == "claude":
         return CSMCopilot(**kwargs)
@@ -139,4 +146,8 @@ def make_copilot(provider: str | None = None, **kwargs: Any):
         from .gemini_agent import GeminiCopilot
 
         return GeminiCopilot(**kwargs)
+    if provider == "openai":
+        from .openai_agent import OpenAICopilot
+
+        return OpenAICopilot(**kwargs)
     raise ValueError(f"Unknown provider '{provider}'. Choose one of: {', '.join(PROVIDERS)}")

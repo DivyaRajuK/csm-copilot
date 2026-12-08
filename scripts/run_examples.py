@@ -2,9 +2,10 @@
 
   python scripts/run_examples.py                     # Claude (default)
   python scripts/run_examples.py --provider gemini   # Gemini, saved with a -gemini suffix
+  python scripts/run_examples.py --provider openai   # OpenAI, saved with an -openai suffix
 
 Needs credentials for the provider: ANTHROPIC_API_KEY (or `ant auth login`) for Claude,
-GEMINI_API_KEY for Gemini.
+GEMINI_API_KEY for Gemini, OPENAI_API_KEY for OpenAI.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ EXAMPLES = {
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=["claude", "gemini"], default="claude")
+    ap.add_argument("--provider", choices=["claude", "gemini", "openai"], default="claude")
     provider = ap.parse_args().provider
     out_dir = ROOT / "examples"
     for filename, turns in EXAMPLES.items():

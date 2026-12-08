@@ -168,3 +168,55 @@ def test_provider_selection(monkeypatch):
     monkeypatch.setenv("CSM_COPILOT_PROVIDER", "gemini")
     assert default_provider() == "gemini"
     assert make_copilot("gemini", client=FakeGemini([]), book=book).provider == "gemini"
+
+
+# --- OpenAI engine ------------------------------------------------------------
+
+from csm_copilot.openai_agent import OpenAICopilot  # noqa: E402
+
+
+class FakeOpenAI:
+    def __init__(self, scripted):
+        self._queue = list(scripted)
+        self.requests = []
+        self.responses = NS(create=self._create)  # client.responses.create(...)
+
+    def _create(self, **kwargs):
+        self.requests.append({**kwargs, "input": list(kwargs["input"])})
+        return self._queue.pop(0)
+
+
+def _oresp(output, text="", status="completed"):
+    return NS(output=output, output_text=text, status=status, incomplete_details=None,
+              usage=NS(input_tokens=10, output_tokens=5))
+
+
+def test_openai_loop_runs_tools_then_answers():
+    reasoning = NS(type="reasoning", id="rs_1")
+    c1 = NS(type="function_call", name="get_portfolio_risk", arguments="{}", call_id="call_1")
+    c2 = NS(type="function_call", name="get_stakeholder_map", arguments='{"account": "Halcyon"}', call_id="call_2")
+    c3 = NS(type="function_call", name="get_usage_trends", arguments="{not json", call_id="call_3")
+    final = NS(type="message", content=[NS(type="output_text", text="Five accounts are at risk.")])
+    client = FakeOpenAI([_oresp([reasoning, c1, c2, c3]), _oresp([final], text="Five accounts are at risk.")])
+    seen = []
+    copilot = OpenAICopilot(client=client, book=book, on_tool_call=lambda n, i: seen.append(n))
+    result = copilot.ask("Which accounts are at risk?")
+
+    assert result.text == "Five accounts are at risk."
+    assert seen == ["get_portfolio_risk", "get_stakeholder_map"]
+    assert [c.is_error for c in result.tool_calls] == [False, False, True]
+    first = client.requests[0]
+    assert first["input"][0]["role"] == "developer" and "temperature" not in first
+    second = client.requests[1]["input"]
+    assert second[2] is reasoning  # reasoning item passed back unchanged
+    outputs = [i for i in second if isinstance(i, dict) and i.get("type") == "function_call_output"]
+    assert [o["call_id"] for o in outputs] == ["call_1", "call_2", "call_3"]
+    assert first["tools"][0]["type"] == "function" and "parameters" in first["tools"][0]
+
+
+def test_openai_provider_selection(monkeypatch):
+    for k in ("CSM_COPILOT_PROVIDER", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "x")
+    assert default_provider() == "openai"
+    assert make_copilot("openai", client=FakeOpenAI([]), book=book).provider == "openai"

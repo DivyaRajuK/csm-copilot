@@ -45,10 +45,10 @@ def _save(question: str, answer: str, label: str) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="csm-copilot", description="AI account intelligence for Customer Success (Claude or Gemini).")
+    p = argparse.ArgumentParser(prog="csm-copilot", description="AI account intelligence for Customer Success (Claude, Gemini or OpenAI).")
     p.add_argument("question", nargs="*", help="What you want help with. Omit for an interactive session.")
     p.add_argument("--health", action="store_true", help="Print the rules-based portfolio health table (no API call).")
-    p.add_argument("--provider", choices=["claude", "gemini"], help="Model provider (default: CSM_COPILOT_PROVIDER, else whichever API key is set, else claude).")
+    p.add_argument("--provider", choices=["claude", "gemini", "openai"], help="Model provider (default: CSM_COPILOT_PROVIDER, else the first API key found (Claude, Gemini, OpenAI)).")
     p.add_argument("--no-save", action="store_true", help="Don't write answers to outputs/.")
     args = p.parse_args(argv)
 

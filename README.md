@@ -1,6 +1,6 @@
 # CSM Copilot
 
-**An AI account intelligence agent for Customer Success Managers. It runs on Claude or Gemini.**
+**An AI account intelligence agent for Customer Success Managers. It runs on Claude, Gemini or ChatGPT (OpenAI).**
 
 Ask it what you'd ask a sharp chief of staff:
 
@@ -42,17 +42,18 @@ them, and where a model's score should be overruled by context.
 ## How it works
 
 ```
- you ──ask──▶  Claude or Gemini         ──tool calls──▶  9 read-only data tools
+ you ──ask──▶  Claude / Gemini / GPT    ──tool calls──▶  9 read-only data tools
                     ▲      reasons,                          │
                     │      cites, drafts                     ▼
                     └──────── JSON results ◀──── synthetic book of business (csv/json)
                                                  + rules-based health score (Python)
 ```
 
-* **Two engines, one agent**: the same tools, prompt and health model run on **Claude**
-  ([`agent.py`](csm_copilot/agent.py), `claude-opus-5-5`) or **Google Gemini**
-  ([`gemini_agent.py`](csm_copilot/gemini_agent.py), `gemini-3.8-flash`). Each is a small, readable
-  tool-use loop on that vendor's own SDK, so you can compare how two models handle the same CSM asks. Claude decides which tools to call (in parallel when it can), reads the results,
+* **Three engines, one agent**: the same tools, prompt and health model run on **Claude**
+  ([`agent.py`](csm_copilot/agent.py), `claude-opus-5-5`), **Google Gemini**
+  ([`gemini_agent.py`](csm_copilot/gemini_agent.py), `gemini-3.8-flash`) or **OpenAI**, the models behind
+  ChatGPT ([`openai_agent.py`](csm_copilot/openai_agent.py), `gpt-6.2-sol`). Each is a small, readable
+  tool-use loop on that vendor's own SDK, so you can compare how the models handle the same CSM asks. Claude decides which tools to call (in parallel when it can), reads the results,
   and keeps going until it can answer. Adaptive thinking is on; the conversation is kept so follow-ups work.
 * **Tools** ([`csm_copilot/tools.py`](csm_copilot/tools.py)): `list_accounts`, `get_account_snapshot`,
   `get_usage_trends`, `get_support_tickets`, `get_customer_feedback`, `get_stakeholder_map`,
@@ -129,6 +130,10 @@ python -m csm_copilot                 # interactive chat
 # With Gemini (key from https://aistudio.google.com/apikey):
 export GEMINI_API_KEY=...
 python -m csm_copilot --provider gemini "Which accounts are at risk this quarter and why?"
+
+# With OpenAI (key from https://platform.openai.com/api-keys):
+export OPENAI_API_KEY=...
+python -m csm_copilot --provider openai "Prep me for tomorrow's QBR with Riverbend Health"
 ```
 
 Answers print to the terminal and are saved as Markdown in `outputs/`.
@@ -141,7 +146,7 @@ streamlit run app.py
 
 Opens at http://localhost:8501 with three views:
 
-* **Ask Copilot**: chat with the agent, pick Claude or Gemini in the sidebar, see which data tools it used,
+* **Ask Copilot**: chat with the agent, pick Claude, Gemini or ChatGPT in the sidebar, see which data tools it used,
   and download any answer as Markdown. Suggested asks get you started.
 * **Portfolio**: book ARR, ARR at risk, renewals in the next 90 days, the health table and ARR by tier.
 * **Account**: one account in depth, with health drivers, score breakdown, usage trend, feature adoption,
@@ -154,21 +159,22 @@ can paste one in the sidebar (kept only for that browser session).
 |---|---|
 | ![Ask view](docs/ui-ask.png) | ![Account view](docs/ui-account.png) |
 
-| Setting | Claude | Gemini |
-|---|---|---|
-| Pick the engine | `--provider claude` | `--provider gemini` |
-| Model | `CSM_COPILOT_MODEL` (default `claude-opus-5-5`) | `CSM_COPILOT_GEMINI_MODEL` (default `gemini-3.8-flash`) |
-| Reasoning depth | `CSM_COPILOT_EFFORT` (`low` to `max`) | `CSM_COPILOT_GEMINI_THINKING` (`minimal` to `high`) |
+| Setting | Claude | Gemini | OpenAI |
+|---|---|---|---|
+| Pick the engine | `--provider claude` | `--provider gemini` | `--provider openai` |
+| API key | `ANTHROPIC_API_KEY` | `GEMINI_API_KEY` | `OPENAI_API_KEY` |
+| Model | `CSM_COPILOT_MODEL` (default `claude-opus-5-5`) | `CSM_COPILOT_GEMINI_MODEL` (default `gemini-3.8-flash`) | `CSM_COPILOT_OPENAI_MODEL` (default `gpt-6.2-sol`) |
+| Reasoning depth | `CSM_COPILOT_EFFORT` (`low` to `max`) | `CSM_COPILOT_GEMINI_THINKING` (`minimal` to `high`) | `CSM_COPILOT_OPENAI_EFFORT` (`low` to `high`) |
 
-Without `--provider`, it uses `CSM_COPILOT_PROVIDER` if set, otherwise whichever API key you have
-(Claude if both).
+Without `--provider`, it uses `CSM_COPILOT_PROVIDER` if set, otherwise the first API key it finds, in the
+order Claude, Gemini, OpenAI.
 
 ## Sample output
 
 * [`examples/portfolio-health.txt`](examples/portfolio-health.txt): the rules-based health table
 * Live agent runs (QBR brief, risk review, save plan + email): generate them with
-  `python scripts/run_examples.py` (add `--provider gemini` for the Gemini versions), which writes them
-  to `examples/`.
+  `python scripts/run_examples.py` (add `--provider gemini` or `--provider openai` for the other engines),
+  which writes them to `examples/`.
 
 ## How I'd take this into a real CS org
 
@@ -186,6 +192,7 @@ Without `--provider`, it uses `CSM_COPILOT_PROVIDER` if set, otherwise whichever
 csm_copilot/
   agent.py      tool-use loop on the Claude API + provider switch
   gemini_agent.py  the same loop on the Gemini API
+  openai_agent.py  the same loop on the OpenAI Responses API
   tools.py      9 read-only tools + JSON schemas
   health.py     rules-based health score
   prompts.py    system prompt (the CSM playbook)

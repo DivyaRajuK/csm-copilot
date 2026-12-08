@@ -3,7 +3,7 @@
     streamlit run app.py
 
 Three views over the same synthetic book of business:
-  * Ask Copilot  - chat with the agent (Claude or Gemini); see which tools it called
+  * Ask Copilot  - chat with the agent (Claude, Gemini or ChatGPT/OpenAI); see which tools it called
   * Portfolio    - ARR, risk, renewals and the rules-based health table
   * Account      - one account in depth, with a one-click QBR prep
 The Portfolio and Account views need no API key.
@@ -38,6 +38,7 @@ FEATURE_LABELS = {"dashboards": "Dashboards", "workflow_automation": "Workflow a
 ENGINES = {
     "Claude": dict(provider="claude", env=("ANTHROPIC_API_KEY",), key_help="console.anthropic.com"),
     "Gemini": dict(provider="gemini", env=("GEMINI_API_KEY", "GOOGLE_API_KEY"), key_help="aistudio.google.com/apikey"),
+    "ChatGPT": dict(provider="openai", env=("OPENAI_API_KEY",), key_help="platform.openai.com/api-keys", label="OpenAI"),
 }
 
 SUGGESTED = [
@@ -60,13 +61,14 @@ with st.sidebar:
 
     engine = st.segmented_control("AI engine", list(ENGINES), default="Claude", key="engine") or "Claude"
     cfg = ENGINES[engine]
+    key_name = cfg.get("label", engine)
     has_env_key = any(os.environ.get(k) for k in cfg["env"]) or (engine == "Claude" and os.path.exists(os.path.expanduser("~/.config/anthropic")))
     api_key = None
     if has_env_key:
-        st.caption(f":material/check_circle: {engine} key found in your environment")
+        st.caption(f":material/check_circle: {key_name} key found in your environment")
     else:
         api_key = st.text_input(
-            f"{engine} API key", type="password", key=f"key_{engine}",
+            f"{key_name} API key", type="password", key=f"key_{engine}",
             help=f"Used only in this browser session, never saved. Get one at {cfg['key_help']}.",
         ) or None
 
@@ -98,6 +100,10 @@ def get_copilot():
             from google import genai
 
             client = genai.Client(api_key=api_key)
+        elif api_key and cfg["provider"] == "openai":
+            from openai import OpenAI
+
+            client = OpenAI(api_key=api_key)
         copilots[sig] = make_copilot(cfg["provider"], client=client, book=book)
     return copilots[sig]
 
@@ -173,7 +179,7 @@ with tab_ask:
             st.session_state["pending"] = picked
     render_chat()
     if not ready():
-        st.info(f"Add a {engine} API key in the sidebar to chat. The Portfolio and Account tabs work without one.", icon=":material/key:")
+        st.info(f"Add a {key_name} API key in the sidebar to chat. The Portfolio and Account tabs work without one.", icon=":material/key:")
 
 question = st.chat_input("Ask about an account or your portfolio...", disabled=not ready())
 pending = question or st.session_state.pop("pending", None)
