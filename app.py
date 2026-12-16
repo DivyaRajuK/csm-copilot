@@ -234,6 +234,76 @@ def render_chat() -> None:
             )
 
 
+# --------------------------------------------------------------------------- KPI details
+def _kpi_rows(rows: list[dict], total_arr: int, extra) -> pd.DataFrame:
+    accounts = {a["account_id"]: a for a in book.accounts}
+    out = []
+    for s in rows:
+        a = accounts[s["account_id"]]
+        out.append({
+            "Account": s["name"], "Stage": s["stage"], "Segment": a["segment"], "ARR": s["arr"],
+            "Share of book": s["arr"] / total_arr * 100, "Health": s["score"], "Tier": f"{TIER_ICON[s['tier']]} {s['tier']}",
+            "Renewal": date.fromisoformat(s["renewal"]), "Days to renewal": s["days_to_renewal"], **extra(s),
+        })
+    return pd.DataFrame(out)
+
+
+KPI_COLUMNS = {
+    "ARR": st.column_config.NumberColumn(format="dollar"),
+    "Share of book": st.column_config.NumberColumn(format="%.1f%%"),
+    "Health": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d"),
+    "Renewal": st.column_config.DateColumn(format="MMM D, YYYY"),
+    "Why": st.column_config.TextColumn(width="large"),
+    "Flags": st.column_config.TextColumn(width="large"),
+}
+
+
+@st.dialog("Details", width="large")
+def show_kpi_details(kind: str, scored: list[dict], renewing: list[dict]) -> None:
+    total_arr = sum(a["arr"] for a in book.accounts)
+    risky = [s for s in scored if s["at_risk"]]
+    if kind == "book":
+        st.subheader(f"Book ARR · {money(total_arr)} across {len(scored)} accounts")
+        rows = sorted(scored, key=lambda s: -s["arr"])
+        by = pd.DataFrame([{"Segment": book.resolve_account(s["account_id"])["segment"], "Tier": s["tier"], "ARR": s["arr"]} for s in rows])
+        c1, c2 = st.columns(2)
+        c1.caption("ARR by segment")
+        c1.dataframe(by.groupby("Segment", as_index=False)["ARR"].sum().sort_values("ARR", ascending=False),
+                     hide_index=True, width="stretch", column_config=KPI_COLUMNS)
+        c2.caption("ARR by health tier")
+        c2.dataframe(by.groupby("Tier", as_index=False)["ARR"].sum().sort_values("ARR", ascending=False),
+                     hide_index=True, width="stretch", column_config=KPI_COLUMNS)
+        df = _kpi_rows(rows, total_arr, lambda s: {})
+    elif kind == "arr_risk":
+        arr = sum(s["arr"] for s in risky)
+        st.subheader(f"ARR at risk · {money(arr)} ({arr / total_arr:.0%} of book)")
+        st.caption("Largest exposure first. At risk = Red, Yellow renewing within 120 days, or a downgrade or "
+                   "competitive signal (Launch Health rules for accounts not live yet).")
+        df = _kpi_rows(sorted(risky, key=lambda s: -s["arr"]), total_arr,
+                       lambda s: {"Why": s["negative_drivers"][0] if s["negative_drivers"] else ""})
+    elif kind == "acct_risk":
+        st.subheader(f"Accounts at risk · {len(risky)} of {len(scored)}")
+        st.caption("Lowest health first. Open an account to see everything behind its score.")
+        for s in sorted(risky, key=lambda s: s["score"]):
+            with st.expander(f"{TIER_ICON[s['tier']]} **{s['name']}** · {s['score']}/100 · {money(s['arr'])} · "
+                             f"renews {date.fromisoformat(s['renewal']):%b %d, %Y} ({s['days_to_renewal']} days)"):
+                for f in s["commercial_flags"]:
+                    st.markdown(f":red[:material/flag:] {f}")
+                for d in s["negative_drivers"]:
+                    st.markdown(f":orange[:material/error:] {d}")
+                for d in s["positive_drivers"]:
+                    st.markdown(f":green[:material/check_circle:] {d}")
+        return
+    else:
+        arr = sum(s["arr"] for s in renewing)
+        st.subheader(f"Renewing in the next 90 days · {money(arr)} across {len(renewing)} accounts")
+        opps = {o["account_id"]: o["stage"] for o in book.opportunities if o["type"] == "Renewal"}
+        df = _kpi_rows(sorted(renewing, key=lambda s: s["days_to_renewal"]), total_arr,
+                       lambda s: {"CRM stage": opps.get(s["account_id"], "No renewal opp"),
+                                  "Flags": "; ".join(f for f in s["commercial_flags"] if not f.startswith("Renewal in"))})
+    st.dataframe(df, hide_index=True, width="stretch", column_config=KPI_COLUMNS)
+
+
 # --------------------------------------------------------------------------- tabs
 tab_ask, tab_portfolio, tab_account = st.tabs([
     ":material/chat: Ask Copilot", ":material/monitoring: Portfolio", ":material/apartment: Account",
@@ -270,11 +340,17 @@ with tab_portfolio:
     at_risk_arr = sum(s["arr"] for s in risky)
     renewing = [s for s in scored if 0 <= s["days_to_renewal"] <= 90]
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Book ARR", money(total), f"{len(book.accounts)} accounts", delta_color="off", delta_arrow="off", border=True)
-    c2.metric("ARR at risk", money(at_risk_arr), f"{at_risk_arr / total:.0%} of book", delta_color="off", delta_arrow="off", border=True)
-    c3.metric("Accounts at risk", len(risky), f"of {len(book.accounts)}", delta_color="off", delta_arrow="off", border=True)
-    c4.metric("Renewing in 90 days", money(sum(s["arr"] for s in renewing)), f"{len(renewing)} accounts", delta_color="off", delta_arrow="off", border=True)
+    cards = [
+        ("book", "Book ARR", money(total), f"{len(book.accounts)} accounts", f"See all {len(book.accounts)} accounts"),
+        ("arr_risk", "ARR at risk", money(at_risk_arr), f"{at_risk_arr / total:.0%} of book", "See where it sits"),
+        ("acct_risk", "Accounts at risk", len(risky), f"of {len(book.accounts)}", f"See why {len(risky)} are at risk"),
+        ("renewing", "Renewing in 90 days", money(sum(s["arr"] for s in renewing)), f"{len(renewing)} accounts", "See the renewals"),
+    ]
+    for col, (kind, label, value, delta, cta) in zip(st.columns(4), cards):
+        with col.container(border=True):
+            st.metric(label, value, delta, delta_color="off", delta_arrow="off")
+            if st.button(cta, key=f"kpi_{kind}", type="tertiary", icon=":material/open_in_full:"):
+                show_kpi_details(kind, scored, renewing)
 
     st.subheader("Account health")
     st.caption("Rules-based score out of 100: adoption 25, usage trend 20, breadth 10, support 15, sentiment 15, relationship 15. "

@@ -44,3 +44,14 @@ def test_chat_with_fake_agent(monkeypatch):
     at.chat_input[0].set_value("Which accounts are at risk?").run()
     assert not at.exception
     assert any("5 accounts at risk" in m.value for m in at.markdown)
+
+
+def test_kpi_cards_open_details(monkeypatch):
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    labels = {b.key: b.label for b in at.button if b.key and b.key.startswith("kpi_")}
+    assert set(labels) == {"kpi_book", "kpi_arr_risk", "kpi_acct_risk", "kpi_renewing"}
+    for key in labels:
+        at = AppTest.from_file(APP, default_timeout=60).run()
+        at.button(key=key).click().run()
+        assert not at.exception, key
+        assert any("·" in h.value for h in at.subheader), key  # the details dialog rendered
