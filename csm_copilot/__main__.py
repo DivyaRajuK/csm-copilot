@@ -70,6 +70,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-save", action="store_true", help="Don't write answers to outputs/.")
     args = p.parse_args(argv)
 
+    from .settings import apply_saved_keys
+
+    apply_saved_keys()  # keys saved from the web app's Settings work here too
+
     if args.health:
         print_health_table()
         return 0

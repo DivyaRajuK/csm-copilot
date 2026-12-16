@@ -137,9 +137,22 @@ def default_provider() -> str:
     return "claude"
 
 
-def make_copilot(provider: str | None = None, **kwargs: Any):
-    """Build the agent for a provider: 'claude' (default), 'gemini' or 'openai'."""
+# Answer depth. "fast" spends less time reasoning before each step; "thorough" is the
+# full-effort setting used for the saved examples. Explicit kwargs still win.
+DEPTH = {
+    "fast": {"claude": {"effort": "low"}, "gemini": {"thinking_level": "low"}, "openai": {"effort": "low"}},
+    "thorough": {"claude": {"effort": "high"}, "gemini": {"thinking_level": "high"}, "openai": {"effort": "medium"}},
+}
+
+
+def make_copilot(provider: str | None = None, depth: str | None = None, **kwargs: Any):
+    """Build the agent for a provider: 'claude' (default), 'gemini' or 'openai'.
+
+    depth: None keeps the environment/default settings; 'fast' or 'thorough' picks a preset.
+    """
     provider = (provider or default_provider()).lower()
+    if depth:
+        kwargs = {**DEPTH[depth].get(provider, {}), **kwargs}
     if provider == "claude":
         return CSMCopilot(**kwargs)
     if provider == "gemini":

@@ -65,7 +65,7 @@ whether the launch is on track instead. Once they go live, the usage-based score
 ## How it works
 
 ```
- you ──ask──▶  Claude / Gemini / GPT    ──tool calls──▶ 12 read-only data tools
+ you ──ask──▶  Claude / Gemini / GPT    ──tool calls──▶ 13 read-only data tools
                     ▲      reasons,                          │
                     │      cites, drafts                     ▼
                     └──────── JSON results ◀──── synthetic book of business (csv/json)
@@ -78,7 +78,7 @@ whether the launch is on track instead. Once they go live, the usage-based score
   ChatGPT ([`openai_agent.py`](csm_copilot/openai_agent.py), `gpt-6.2-sol`). Each is a small, readable
   tool-use loop on that vendor's own SDK, so you can compare how the models handle the same CSM asks. Claude decides which tools to call (in parallel when it can), reads the results,
   and keeps going until it can answer. Adaptive thinking is on; the conversation is kept so follow-ups work.
-* **Tools** ([`csm_copilot/tools.py`](csm_copilot/tools.py)): `list_accounts`, `get_account_snapshot`,
+* **Tools** ([`csm_copilot/tools.py`](csm_copilot/tools.py)): `get_account_brief` (one call, everything about one account), `list_accounts`, `get_account_snapshot`,
   `get_usage_trends`, `get_support_tickets`, `get_customer_feedback`, `get_stakeholder_map`,
   `get_activity_notes`, `get_upcoming_renewals`, `get_portfolio_risk`, plus the lifecycle add-on:
   `get_sales_handoff`, `get_launch_plan`, `get_launch_risk`. Each returns compact JSON with source IDs
@@ -206,8 +206,15 @@ Opens at http://localhost:8501 with three views:
 * **Account**: one account in depth, with health drivers, score breakdown, usage trend, feature adoption,
   stakeholders, tickets, NPS verbatims and notes, plus a one-click "Prep my QBR with Copilot".
 
-Portfolio and Account work without an API key. For chat, the app uses the key in your environment, or you
-can paste one in the sidebar (kept only for that browser session).
+Portfolio and Account work without an API key. For chat, paste a key in the sidebar and click **Save key**.
+It's saved on your computer only, in `~/.config/csm-copilot/keys.json` (outside the repo, readable only by
+you), so it's there next time, and the CLI uses it too. Manage or remove saved keys under **Settings**.
+A key already set in your environment takes precedence.
+
+**Answer depth** in the sidebar trades speed for reasoning: *Fast* (default in the app) or *Thorough*.
+For single-account asks the agent pulls everything in one `get_account_brief` call, so most answers
+need only one or two model round trips. If a request fails, the app says why (bad key, quota, timeout,
+model not found) instead of a generic error, and prints the full traceback in the terminal.
 
 | Ask Copilot | Account |
 |---|---|
@@ -248,7 +255,8 @@ csm_copilot/
   agent.py      tool-use loop on the Claude API + provider switch
   gemini_agent.py  the same loop on the Gemini API
   openai_agent.py  the same loop on the OpenAI Responses API
-  tools.py      12 read-only tools + JSON schemas
+  tools.py      13 read-only tools + JSON schemas
+  settings.py   saved API keys (~/.config/csm-copilot, never in the repo)
   health.py     rules-based account health + Launch Health
   prompts.py    system prompt (the CSM playbook)
   data.py       loads ./data

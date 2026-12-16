@@ -25,6 +25,17 @@ ACCOUNT_PARAM = {
 
 TOOL_DEFINITIONS: list[dict] = [
     {
+        "name": "get_account_brief",
+        "description": (
+            "Everything about ONE account in a single call: the snapshot (contract, lifecycle stage, health score and "
+            "drivers, flags, success plan, opportunities, upcoming meetings), 6 months of usage, all support tickets, "
+            "NPS feedback, the stakeholder map, the 10 most recent activity notes, and for accounts not yet live the "
+            "launch plan and sales handoff. Use this first for any single-account ask (QBR prep, save plan, kickoff "
+            "prep, escalation, email draft) instead of calling the individual tools one by one."
+        ),
+        "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
+    },
+    {
         "name": "list_accounts",
         "description": (
             "List every account in the book of business with lifecycle stage, ARR, plan, renewal date, health score and tier. "
@@ -352,7 +363,25 @@ def get_launch_risk(book: BookOfBusiness) -> dict:
     }
 
 
+def get_account_brief(book: BookOfBusiness, account: str) -> dict:
+    acct = _account(book, account)
+    ref = acct["account_id"]
+    brief = {
+        "snapshot": get_account_snapshot(book, ref),
+        "usage": get_usage_trends(book, ref, months=6),
+        "support_tickets": get_support_tickets(book, ref),
+        "customer_feedback": get_customer_feedback(book, ref),
+        "stakeholders": get_stakeholder_map(book, ref),
+        "activity_notes": get_activity_notes(book, ref, limit=10),
+    }
+    if book.stage(ref) in PRE_LIVE_STAGES:
+        brief["launch_plan"] = get_launch_plan(book, ref)
+        brief["sales_handoff"] = get_sales_handoff(book, ref)
+    return brief
+
+
 _HANDLERS: dict[str, Callable[..., dict]] = {
+    "get_account_brief": get_account_brief,
     "list_accounts": list_accounts,
     "get_account_snapshot": get_account_snapshot,
     "get_usage_trends": get_usage_trends,

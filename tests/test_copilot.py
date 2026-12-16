@@ -35,7 +35,7 @@ def test_score_components_sum():
 def test_every_tool_runs():
     calls = {
         "list_accounts": {}, "get_portfolio_risk": {}, "get_upcoming_renewals": {"days_ahead": 90},
-        "get_account_snapshot": {"account": "Riverbend"}, "get_usage_trends": {"account": "Riverbend", "months": 3},
+        "get_account_brief": {"account": "Copperleaf"}, "get_account_snapshot": {"account": "Riverbend"}, "get_usage_trends": {"account": "Riverbend", "months": 3},
         "get_support_tickets": {"account": "Juniper", "status": "open"}, "get_customer_feedback": {"account": "Halcyon"},
         "get_stakeholder_map": {"account": "Halcyon"}, "get_activity_notes": {"account": "Saltwater", "limit": 2},
         "get_sales_handoff": {"account": "Sable Creek"}, "get_launch_plan": {"account": "Copperleaf"}, "get_launch_risk": {},

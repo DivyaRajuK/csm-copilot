@@ -12,6 +12,7 @@ The Portfolio and Account views need no API key.
 from __future__ import annotations
 
 import os
+import traceback
 from datetime import date
 
 import altair as alt
@@ -21,11 +22,14 @@ import streamlit as st
 from csm_copilot.agent import make_copilot
 from csm_copilot.data import load_book
 from csm_copilot.health import PRE_LIVE_STAGES, score_account, score_portfolio
+from csm_copilot.settings import apply_saved_keys, load_keys, mask, remove_key, save_key
 
 st.set_page_config(page_title="CSM Copilot", page_icon=":material/support_agent:", layout="wide")
 
 book = load_book()
 AS_OF = book.as_of
+apply_saved_keys()  # keys saved in Settings load on every start
+REQUEST_TIMEOUT_S = 180  # a stuck API call fails with a clear message instead of spinning forever
 
 # Status palette (reserved for health tiers; always shown with a text label too)
 TIER_COLORS = {"Green": "#0aac23", "Yellow": "#fbb315", "Red": "#dc3c3d"}
@@ -64,15 +68,49 @@ with st.sidebar:
     engine = st.segmented_control("AI engine", list(ENGINES), default="Claude", key="engine") or "Claude"
     cfg = ENGINES[engine]
     key_name = cfg.get("label", engine)
-    has_env_key = any(os.environ.get(k) for k in cfg["env"]) or (engine == "Claude" and os.path.exists(os.path.expanduser("~/.config/anthropic")))
-    api_key = None
-    if has_env_key:
-        st.caption(f":material/check_circle: {key_name} key found in your environment")
+    saved = load_keys()
+    env_key = next((os.environ[k] for k in cfg["env"] if os.environ.get(k)), None)
+    claude_login = engine == "Claude" and os.path.exists(os.path.expanduser("~/.config/anthropic"))
+    has_env_key = bool(env_key or claude_login)
+
+    if env_key and saved.get(cfg["provider"]) == env_key:
+        st.success(f"{key_name} key saved on this computer ({mask(env_key)})", icon=":material/check_circle:")
+    elif has_env_key:
+        st.success(f"{key_name} key found in your environment", icon=":material/check_circle:")
     else:
-        api_key = st.text_input(
-            f"{key_name} API key", type="password", key=f"key_{engine}",
-            help=f"Used only in this browser session, never saved. Get one at {cfg['key_help']}.",
-        ) or None
+        with st.form(f"key_form_{engine}", clear_on_submit=True, border=False):
+            new_key = st.text_input(
+                f"{key_name} API key", type="password",
+                help=f"Saved only on this computer, outside the project folder, and never committed. Get one at {cfg['key_help']}.",
+            )
+            if st.form_submit_button("Save key", icon=":material/save:", type="primary", width="stretch"):
+                if new_key.strip():
+                    save_key(cfg["provider"], new_key)
+                    st.session_state.pop("copilots", None)
+                    st.toast(f"{key_name} key saved", icon=":material/check_circle:")
+                    st.rerun()
+                else:
+                    st.error("Paste a key first.")
+
+    depth_label = st.segmented_control(
+        "Answer depth", ["Fast", "Thorough"], default="Fast", key="depth",
+        help="Fast: quicker answers with less reasoning per step. Thorough: the model thinks harder; slower.",
+    ) or "Fast"
+
+    with st.expander("Settings", icon=":material/settings:"):
+        st.caption("Saved API keys live in ~/.config/csm-copilot/keys.json on this computer (only you can read it).")
+        if not saved:
+            st.caption("No keys saved yet.")
+        for eng, ecfg in ENGINES.items():
+            k = saved.get(ecfg["provider"])
+            if not k:
+                continue
+            c1, c2 = st.columns([3, 2], vertical_alignment="center")
+            c1.markdown(f"**{ecfg.get('label', eng)}** {mask(k)}")
+            if c2.button("Remove", key=f"rm_{eng}", width="stretch"):
+                remove_key(ecfg["provider"])
+                st.session_state.pop("copilots", None)
+                st.rerun()
 
     if st.button("New conversation", icon=":material/refresh:", width="stretch"):
         st.session_state.pop("chat", None)
@@ -91,27 +129,49 @@ with st.sidebar:
 def get_copilot():
     """One agent per engine, kept for the session so follow-up questions have context."""
     copilots = st.session_state.setdefault("copilots", {})
-    sig = (cfg["provider"], api_key)
+    depth = depth_label.lower()
+    sig = (cfg["provider"], env_key, depth)
     if sig not in copilots:
-        client = None
-        if api_key and cfg["provider"] == "claude":
+        if cfg["provider"] == "claude":
             import anthropic
 
-            client = anthropic.Anthropic(api_key=api_key)
-        elif api_key and cfg["provider"] == "gemini":
+            client = anthropic.Anthropic(timeout=REQUEST_TIMEOUT_S, max_retries=2)
+        elif cfg["provider"] == "gemini":
             from google import genai
+            from google.genai import types
 
-            client = genai.Client(api_key=api_key)
-        elif api_key and cfg["provider"] == "openai":
+            client = genai.Client(http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_S * 1000))
+        else:
             from openai import OpenAI
 
-            client = OpenAI(api_key=api_key)
-        copilots[sig] = make_copilot(cfg["provider"], client=client, book=book)
+            client = OpenAI(timeout=REQUEST_TIMEOUT_S, max_retries=2)
+        copilots[sig] = make_copilot(cfg["provider"], depth=depth, client=client, book=book)
     return copilots[sig]
 
 
 def ready() -> bool:
-    return bool(has_env_key or api_key)
+    return has_env_key
+
+
+def explain_error(e: Exception) -> str:
+    """Turn an API exception into something a CSM can act on, keeping the raw message for debugging."""
+    raw = f"{type(e).__name__}: {e}"
+    text = raw.lower()
+    code = getattr(e, "status_code", None) or getattr(e, "code", None) or getattr(e, "status", None)
+    if code in (401, 403) or "api key not valid" in text or "invalid api key" in text or "authentication" in text or "permission" in text:
+        hint = f"The {key_name} API key was rejected. Remove it under Settings and save a new one."
+    elif code == 429 or "resource_exhausted" in text or "rate limit" in text or "quota" in text:
+        hint = (f"{key_name} rate limit or quota reached. Free-tier keys allow only a few requests per minute; "
+                "wait a minute and try again, or switch engines.")
+    elif code == 404 or "not found" in text:
+        hint = f"The {key_name} model wasn't found for this key. Check the model name or your account's access."
+    elif "timeout" in text or "timed out" in text or "deadline" in text:
+        hint = f"{key_name} didn't answer within {REQUEST_TIMEOUT_S} seconds. Try again, or pick Fast answer depth."
+    elif code in (500, 502, 503) or "unavailable" in text or "overloaded" in text:
+        hint = f"{key_name} is temporarily overloaded. Try again in a moment, or switch engines."
+    else:
+        hint = "The request failed. The details below say why."
+    return f"**{hint}**\n\n`{raw[:600]}`"
 
 
 def run_ask(question: str) -> None:
@@ -133,14 +193,21 @@ def run_ask(question: str) -> None:
             try:
                 result = copilot.ask(question)
             except Exception as e:  # surface API/auth errors in the UI instead of a stack trace
-                status.update(label="Something went wrong", state="error")
-                st.error(f"{type(e).__name__}: {e}")
-                chat.pop()
-                return
-            status.update(
-                label=f"Used {len(calls)} data tools · {result.input_tokens:,} in / {result.output_tokens:,} out tokens",
-                state="complete", expanded=False,
-            )
+                traceback.print_exc()  # full details in the terminal running streamlit
+                status.update(label=f"{engine} request failed", state="error", expanded=False)
+                error = explain_error(e)
+                failed = True
+            else:
+                failed = False
+        if failed:
+            st.error(error, icon=":material/error:")
+            chat.append({"role": "error", "content": error, "engine": engine})
+            st.session_state.pop("copilots", None)  # start the agent fresh; a half-finished turn can't be resumed
+            return
+        status.update(
+            label=f"Used {len(calls)} data tools · {result.input_tokens:,} in / {result.output_tokens:,} out tokens",
+            state="complete", expanded=False,
+        )
         st.markdown(result.text)
     chat.append({"role": "assistant", "content": result.text, "tools": calls, "engine": f"{engine} · {copilot.model}"})
     st.rerun()
@@ -151,6 +218,10 @@ def render_chat() -> None:
         if msg["role"] == "user":
             with st.chat_message("user"):
                 st.markdown(msg["content"])
+            continue
+        if msg["role"] == "error":
+            with st.chat_message("assistant", avatar=":material/support_agent:"):
+                st.error(msg["content"], icon=":material/error:")
             continue
         with st.chat_message("assistant", avatar=":material/support_agent:"):
             with st.expander(f"{msg['engine']} · used {len(msg['tools'])} data tools"):
