@@ -10,8 +10,11 @@ T-5342,ACC-003,2026-12-01,,P1,Data sync,Partial sync: loan accounts missing sinc
 T-5345,ACC-003,2026-12-02,,P2,Performance,Member dashboard load times > 20s,open,
 T-5401,ACC-004,2026-08-02,2026-08-09,P3,Onboarding,POS integration setup questions,closed,4
 T-5422,ACC-004,2026-10-11,,P3,Onboarding,Store managers can't find their regional dashboards,open,
+T-5455,ACC-004,2026-10-28,,P3,Implementation,POS export credentials not provisioned; POS integration on hold,open,
 T-5502,ACC-005,2026-11-15,2026-11-16,P3,Access,Provision access for Quality team pilot (8 users),closed,5
 T-5605,ACC-006,2026-11-12,2026-11-14,P3,Billing,Asked for pricing on moving from Growth to Starter plan,closed,3
+T-5701,ACC-014,2026-10-27,2026-10-29,P3,Implementation,SAML attribute mapping for claims adjuster groups,closed,5
+T-5718,ACC-014,2026-11-20,2026-11-25,P3,Implementation,Claims system extract: date fields in local time,closed,4
 T-6001,ACC-001,2026-06-23,2026-06-27,P3,How-to,Question about filtering a dashboard by region,closed,5
 T-6002,ACC-001,2026-10-03,2026-10-03,P3,Performance,Report slow to load on Monday mornings,closed,5
 T-6003,ACC-002,2026-09-12,2026-09-15,P3,Bug,Chart legend overlaps on small screens,closed,4

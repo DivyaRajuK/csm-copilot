@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from typing import Any, Callable
 
 from .data import BookOfBusiness, load_book
-from .health import score_account, score_portfolio
+from .health import PRE_LIVE_STAGES, launch_dates, score_account, score_launches, score_portfolio
 
 ACCOUNT_PARAM = {
     "type": "string",
@@ -27,7 +27,7 @@ TOOL_DEFINITIONS: list[dict] = [
     {
         "name": "list_accounts",
         "description": (
-            "List every account in the book of business with ARR, plan, renewal date, health score and tier. "
+            "List every account in the book of business with lifecycle stage, ARR, plan, renewal date, health score and tier. "
             "Use this first when the question is about the whole portfolio or you need to find an account."
         ),
         "input_schema": {
@@ -41,9 +41,10 @@ TOOL_DEFINITIONS: list[dict] = [
     {
         "name": "get_account_snapshot",
         "description": (
-            "One-page snapshot of an account: contract and commercial details, rules-based health score with "
-            "the positive/negative drivers behind it, commercial risk flags, success plan objectives, open "
-            "opportunities and any upcoming scheduled meeting."
+            "One-page snapshot of an account: lifecycle stage and launch dates, contract and commercial details, "
+            "rules-based health score with the positive/negative drivers behind it (Launch Health for accounts "
+            "not yet live), commercial risk flags, success plan objectives, open opportunities and any upcoming "
+            "scheduled meeting."
         ),
         "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
     },
@@ -113,6 +114,37 @@ TOOL_DEFINITIONS: list[dict] = [
         ),
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
+    # --- Lifecycle add-on: onboarding and implementation ------------------------
+    {
+        "name": "get_sales_handoff",
+        "description": (
+            "What sales sold to an account, as handed to CS: why they bought, success criteria as sold (and whether "
+            "each was confirmed at kickoff), use cases, technical environment, and commitments made in the sale with a "
+            "confirmed flag. Use for kickoff prep and to check for gaps between what was sold and what's being built. "
+            "Cite as [handoff SC-1] or [handoff CM-2]."
+        ),
+        "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
+    },
+    {
+        "name": "get_launch_plan",
+        "description": (
+            "Onboarding and implementation status for one account: lifecycle stage and dates (signed, kickoff, "
+            "go-live agreed vs forecast, slip), first-value target vs actual, every milestone with owner side "
+            "(Customer or Orbitly), baseline vs current due date and status, open blockers with age, what still "
+            "stands between today and go-live, and open customer-owned action items. Includes Launch Health. "
+            "Cite milestones as [M-0404]."
+        ),
+        "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
+    },
+    {
+        "name": "get_launch_risk",
+        "description": (
+            "Every account that hasn't gone live yet (onboarding or implementation), ranked by Launch Health "
+            "(schedule, milestones, blockers, engagement, scope alignment), with drivers, flags, days to forecast "
+            "go-live and ARR in launch. Use for 'which launches are at risk?'."
+        ),
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
 ]
 
 
@@ -135,7 +167,7 @@ def list_accounts(book: BookOfBusiness, segment: str | None = None) -> dict:
         if segment and acct["segment"] != segment:
             continue
         rows.append({
-            "account_id": acct["account_id"], "name": acct["name"], "segment": acct["segment"],
+            "account_id": acct["account_id"], "name": acct["name"], "stage": s["stage"], "segment": acct["segment"],
             "industry": acct["industry"], "plan": acct["plan"], "arr": acct["arr"], "renewal": acct["renewal"],
             "health_score": s["score"], "tier": s["tier"], "at_risk": s["at_risk"],
         })
@@ -154,6 +186,7 @@ def get_account_snapshot(book: BookOfBusiness, account: str) -> dict:
     return {
         "as_of": book.meta["as_of"],
         "account": acct,
+        "lifecycle": launch_dates(book, aid) if book.lifecycle_for(aid) else {"stage": "Adoption"},
         "health": score_account(book, aid),
         "success_plan": book.success_plans.get(aid, {"objectives": [], "note": "No documented success plan"}),
         "opportunities": book.for_account(book.opportunities, aid),
@@ -240,7 +273,82 @@ def get_portfolio_risk(book: BookOfBusiness) -> dict:
         "pct_arr_at_risk": round(100 * at_risk / total, 1),
         "at_risk_accounts": risky,
         "healthy_accounts": [{"name": s["name"], "score": s["score"], "tier": s["tier"], "arr": s["arr"]} for s in scored if not s["at_risk"]],
-        "method": "Rules-based health score (adoption, usage trend, breadth, support, sentiment, relationship). At risk = Red, or Yellow renewing within 120 days, or downgrade / evaluating-alternatives signals.",
+        "arr_in_launch": sum(s["arr"] for s in scored if s["stage"] in PRE_LIVE_STAGES),
+        "method": (
+            "Live accounts: rules-based account health (adoption, usage trend, breadth, support, sentiment, relationship); "
+            "at risk = Red, or Yellow renewing within 120 days, or downgrade / evaluating-alternatives signals. "
+            "Accounts not yet live (onboarding, implementation): Launch Health (schedule, milestones, blockers, engagement, "
+            "scope alignment); at risk = Red, Yellow with go-live within 30 days, or an unconfirmed sales commitment past kickoff."
+        ),
+    }
+
+
+def get_sales_handoff(book: BookOfBusiness, account: str) -> dict:
+    acct = _account(book, account)
+    handoff = book.sales_handoff.get(acct["account_id"])
+    if not handoff:
+        return {"account": acct["name"], "stage": book.stage(acct["account_id"]),
+                "note": "No sales handoff on file. Accounts that went live before handoffs were tracked don't have one."}
+    return {"account": acct["name"], "stage": book.stage(acct["account_id"]), "handoff": handoff}
+
+
+def _remaining_path(milestones: list[dict]) -> list[str]:
+    """Open milestones the final go-live milestone still depends on, in due order."""
+    by_id = {m["milestone_id"]: m for m in milestones}
+    final = [m for m in milestones if m["phase"] == "Go-live"]
+    if not final:
+        return []
+    seen: set[str] = set()
+    stack = [max(final, key=lambda m: m["due"])["milestone_id"]]
+    while stack:
+        mid = stack.pop()
+        if mid in seen or mid not in by_id:
+            continue
+        seen.add(mid)
+        stack.extend((by_id[mid]["depends_on"] or "").split(";"))
+    open_ = [by_id[m] for m in seen if by_id[m]["status"] != "Done"]
+    return [m["milestone_id"] for m in sorted(open_, key=lambda m: m["due"])]
+
+
+def get_launch_plan(book: BookOfBusiness, account: str) -> dict:
+    acct = _account(book, account)
+    aid = acct["account_id"]
+    as_of = book.as_of
+    if not book.lifecycle_for(aid):
+        return {"account": acct["name"], "stage": "Adoption", "note": "No launch record on file; this account is live."}
+    milestones = sorted(book.for_account(book.milestones, aid), key=lambda m: m["due"])
+    rows = []
+    for m in milestones:
+        row = {k: v for k, v in m.items() if k != "account_id" and v is not None}
+        row["is_first_value"] = bool(m["is_first_value"])
+        row["slip_days"] = (date.fromisoformat(m["due"]) - date.fromisoformat(m["baseline_due"])).days
+        if m["status"] != "Done" and date.fromisoformat(m["due"]) < as_of:
+            row["overdue_days"] = (as_of - date.fromisoformat(m["due"])).days
+        if m["blocked_since"]:
+            row["blocked_days"] = (as_of - date.fromisoformat(m["blocked_since"])).days
+        rows.append(row)
+    return {
+        "as_of": book.meta["as_of"],
+        "account": acct["name"],
+        "arr": acct["arr"],
+        "lifecycle": launch_dates(book, aid),
+        "launch_health": score_account(book, aid) if book.stage(aid) in PRE_LIVE_STAGES else None,
+        "milestones": rows,
+        "open_blockers": [r for r in rows if r["status"] == "Blocked"],
+        "remaining_path_to_go_live": _remaining_path(milestones),
+        "open_customer_actions": [r["milestone_id"] + " " + r["name"] for r in rows if r["owner_side"] == "Customer" and r["status"] != "Done"],
+    }
+
+
+def get_launch_risk(book: BookOfBusiness) -> dict:
+    launches = score_launches(book)
+    return {
+        "as_of": book.meta["as_of"],
+        "accounts_in_launch": len(launches),
+        "arr_in_launch": sum(s["arr"] for s in launches),
+        "arr_at_risk": sum(s["arr"] for s in launches if s["at_risk"]),
+        "launches": launches,
+        "method": "Launch Health = schedule 25 + milestones 20 + blockers 20 + engagement 20 + scope alignment 15. Green >= 75, Yellow 55-74, Red < 55.",
     }
 
 
@@ -254,6 +362,9 @@ _HANDLERS: dict[str, Callable[..., dict]] = {
     "get_activity_notes": get_activity_notes,
     "get_upcoming_renewals": get_upcoming_renewals,
     "get_portfolio_risk": get_portfolio_risk,
+    "get_sales_handoff": get_sales_handoff,
+    "get_launch_plan": get_launch_plan,
+    "get_launch_risk": get_launch_risk,
 }
 
 

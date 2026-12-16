@@ -4,8 +4,8 @@
 
 Three views over the same synthetic book of business:
   * Ask Copilot  - chat with the agent (Claude, Gemini or ChatGPT/OpenAI); see which tools it called
-  * Portfolio    - ARR, risk, renewals and the rules-based health table
-  * Account      - one account in depth, with a one-click QBR prep
+  * Portfolio    - ARR, risk, renewals and the rules-based health table, with lifecycle stage
+  * Account      - one account in depth, with a one-click QBR prep (or, before go-live, its launch plan)
 The Portfolio and Account views need no API key.
 """
 
@@ -20,7 +20,7 @@ import streamlit as st
 
 from csm_copilot.agent import make_copilot
 from csm_copilot.data import load_book
-from csm_copilot.health import score_account, score_portfolio
+from csm_copilot.health import PRE_LIVE_STAGES, score_account, score_portfolio
 
 st.set_page_config(page_title="CSM Copilot", page_icon=":material/support_agent:", layout="wide")
 
@@ -47,6 +47,8 @@ SUGGESTED = [
     "Halcyon Logistics just lost their champion. Build me a save plan for the renewal.",
     "Who renews in the next 90 days, and what should I do this week for each?",
     "Draft an exec update email to Owen Pratt at Juniper Ridge about the sync fixes.",
+    "Which launches are at risk, and what should I do this week?",
+    "Prep me for the Sable Creek Dental kickoff on Dec 15.",
 ]
 
 
@@ -205,12 +207,13 @@ with tab_portfolio:
 
     st.subheader("Account health")
     st.caption("Rules-based score out of 100: adoption 25, usage trend 20, breadth 10, support 15, sentiment 15, relationship 15. "
-               "Green ≥ 75, Yellow 55–74, Red < 55.")
+               "Accounts not live yet (onboarding, implementation) get Launch Health instead: schedule 25, milestones 20, "
+               "blockers 20, engagement 20, scope alignment 15. Green ≥ 75, Yellow 55–74, Red < 55.")
     rows = []
     for s in scored:
         a = accounts[s["account_id"]]
         rows.append({
-            "Account": s["name"], "Segment": a["segment"], "ARR": s["arr"],
+            "Account": s["name"], "Stage": s["stage"], "Segment": a["segment"], "ARR": s["arr"],
             "Health": s["score"], "Tier": f"{TIER_ICON[s['tier']]} {s['tier']}",
             "At risk": "Yes" if s["at_risk"] else "",
             "Renewal": date.fromisoformat(s["renewal"]), "Days to renewal": s["days_to_renewal"],
@@ -257,20 +260,23 @@ with tab_account:
     aid = acct["account_id"]
     s = score_account(book, aid)
     nps = book.for_account(book.nps, aid)
+    pre_live = s["stage"] in PRE_LIVE_STAGES
 
     head_l, head_r = st.columns([3, 1], vertical_alignment="bottom")
     head_l.markdown(f"### {acct['name']}")
-    head_l.caption(f"{acct['industry']} · {acct['segment']} · {acct['plan']} plan · customer since {acct['start']}")
-    if head_r.button("Prep my QBR with Copilot", icon=":material/auto_awesome:", type="primary",
+    head_l.caption(f"{acct['industry']} · {acct['segment']} · {acct['plan']} plan · customer since {acct['start']} · stage: {s['stage']}")
+    label, ask = ("Review this launch with Copilot", f"Review the {acct['name']} launch: risks, blockers and what I should do this week") \
+        if pre_live else ("Prep my QBR with Copilot", f"Prep me for my next QBR with {acct['name']}")
+    if head_r.button(label, icon=":material/auto_awesome:", type="primary",
                      width="stretch", disabled=not ready()):
-        st.session_state["pending"] = f"Prep me for my next QBR with {acct['name']}"
+        st.session_state["pending"] = ask
         st.toast("Working on it in the Ask Copilot tab", icon=":material/auto_awesome:")
         st.rerun()
 
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("ARR", money(acct["arr"]), f"{acct['seats']} seats", delta_color="off", delta_arrow="off", border=True)
     m2.metric("Renewal", f"{date.fromisoformat(acct['renewal']):%b %d, %Y}", f"in {s['days_to_renewal']} days", delta_color="off", delta_arrow="off", border=True)
-    m3.metric("Health", f"{s['score']} / 100", f"{TIER_ICON[s['tier']]} {s['tier']}" + (" · at risk" if s["at_risk"] else ""), delta_color="off", delta_arrow="off", border=True)
+    m3.metric("Launch health" if pre_live else "Health", f"{s['score']} / 100", f"{TIER_ICON[s['tier']]} {s['tier']}" + (" · at risk" if s["at_risk"] else ""), delta_color="off", delta_arrow="off", border=True)
     avg_nps = sum(r["score"] for r in nps) / len(nps) if nps else None
     m4.metric("Avg NPS score", f"{avg_nps:.1f}" if avg_nps is not None else "n/a", f"{len(nps)} responses", delta_color="off", delta_arrow="off", border=True)
 
@@ -301,36 +307,49 @@ with tab_account:
                  hide_index=True, width="stretch",
                  column_config={"Score": st.column_config.ProgressColumn("Share of max", min_value=0, max_value=100, format="%.0f%%")})
 
-    st.markdown("**Usage over the last 12 months**")
+    if pre_live:
+        lc = s["launch"]
+        st.markdown("**Launch plan**")
+        st.caption(f"Go-live agreed at kickoff: {lc.get('baseline_go_live')} · forecast: {lc.get('forecast_go_live')} "
+                   f"({lc.get('go_live_slip_days', 0)} days of slip)")
+        ms = book.for_account(book.milestones, aid)
+        if ms:
+            ms_df = pd.DataFrame(sorted(ms, key=lambda m: m["due"]))[
+                ["milestone_id", "phase", "name", "owner_side", "owner_contact", "baseline_due", "due", "status", "blocker"]]
+            ms_df.columns = ["Milestone", "Phase", "Name", "Owner side", "Owner", "Due (baseline)", "Due (now)", "Status", "Blocker"]
+            st.dataframe(ms_df, hide_index=True, width="stretch")
+
     usage = pd.DataFrame(sorted(book.for_account(book.usage, aid), key=lambda r: r["month"]))
-    usage["Month"] = pd.to_datetime(usage["month"])
-    u_l, u_r = st.columns([3, 2])
-    with u_l:
-        base = alt.Chart(usage).encode(x=alt.X("Month:T", title=None, axis=alt.Axis(format="%b %y")))
-        line = base.mark_line(color=SERIES_BLUE, strokeWidth=2, point=alt.OverlayMarkDef(size=60, filled=True)).encode(
-            y=alt.Y("monthly_active_users:Q", title="Monthly active users", scale=alt.Scale(zero=True)),
-            tooltip=[alt.Tooltip("Month:T", format="%b %Y"), alt.Tooltip("monthly_active_users:Q", title="Active users"),
-                     alt.Tooltip("seats_purchased:Q", title="Seats")],
-        )
-        seats = alt.Chart(usage.tail(1)).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(y="seats_purchased:Q")
-        seats_lbl = (alt.Chart(usage.tail(1)).mark_text(align="right", dy=-8, color=MUTED)
-                     .encode(x="Month:T", y="seats_purchased:Q", text=alt.value("Seats purchased")))
-        st.altair_chart(line + seats + seats_lbl, width="stretch")
-    with u_r:
-        latest = usage.iloc[-1]
-        feats = pd.DataFrame([
-            {"Product area": FEATURE_LABELS[f], "Share": latest[f"{f}_users"] / max(latest["monthly_active_users"], 1)}
-            for f in FEATURE_LABELS
-        ])
-        fbars = alt.Chart(feats).mark_bar(color=SERIES_BLUE, cornerRadiusEnd=4, height=16).encode(
-            y=alt.Y("Product area:N", sort=alt.EncodingSortField("Share", order="descending"), title=None,
-                    axis=alt.Axis(labelLimit=200)),
-            x=alt.X("Share:Q", title=f"Share of active users, {latest['month']}", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
-            tooltip=[alt.Tooltip("Product area:N"), alt.Tooltip("Share:Q", format=".0%")],
-        )
-        rule = alt.Chart(pd.DataFrame({"x": [0.25]})).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(x="x:Q")
-        st.altair_chart(fbars + rule, width="stretch")
-        st.caption("Dashed line: 25% adoption, the bar for counting an area as adopted.")
+    if not usage.empty:
+        st.markdown("**Usage over the last 12 months**")
+        usage["Month"] = pd.to_datetime(usage["month"])
+        u_l, u_r = st.columns([3, 2])
+        with u_l:
+            base = alt.Chart(usage).encode(x=alt.X("Month:T", title=None, axis=alt.Axis(format="%b %y")))
+            line = base.mark_line(color=SERIES_BLUE, strokeWidth=2, point=alt.OverlayMarkDef(size=60, filled=True)).encode(
+                y=alt.Y("monthly_active_users:Q", title="Monthly active users", scale=alt.Scale(zero=True)),
+                tooltip=[alt.Tooltip("Month:T", format="%b %Y"), alt.Tooltip("monthly_active_users:Q", title="Active users"),
+                         alt.Tooltip("seats_purchased:Q", title="Seats")],
+            )
+            seats = alt.Chart(usage.tail(1)).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(y="seats_purchased:Q")
+            seats_lbl = (alt.Chart(usage.tail(1)).mark_text(align="right", dy=-8, color=MUTED)
+                         .encode(x="Month:T", y="seats_purchased:Q", text=alt.value("Seats purchased")))
+            st.altair_chart(line + seats + seats_lbl, width="stretch")
+        with u_r:
+            latest = usage.iloc[-1]
+            feats = pd.DataFrame([
+                {"Product area": FEATURE_LABELS[f], "Share": latest[f"{f}_users"] / max(latest["monthly_active_users"], 1)}
+                for f in FEATURE_LABELS
+            ])
+            fbars = alt.Chart(feats).mark_bar(color=SERIES_BLUE, cornerRadiusEnd=4, height=16).encode(
+                y=alt.Y("Product area:N", sort=alt.EncodingSortField("Share", order="descending"), title=None,
+                        axis=alt.Axis(labelLimit=200)),
+                x=alt.X("Share:Q", title=f"Share of active users, {latest['month']}", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
+                tooltip=[alt.Tooltip("Product area:N"), alt.Tooltip("Share:Q", format=".0%")],
+            )
+            rule = alt.Chart(pd.DataFrame({"x": [0.25]})).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(x="x:Q")
+            st.altair_chart(fbars + rule, width="stretch")
+            st.caption("Dashed line: 25% adoption, the bar for counting an area as adopted.")
 
     t1, t2, t3, t4 = st.tabs(["Stakeholders", "Support tickets", "Customer feedback", "Activity notes"])
     with t1:
@@ -338,10 +357,13 @@ with tab_account:
         contacts_df.columns = ["Name", "Title", "Sentiment", "Role", "Status", "Last touch"]
         st.dataframe(contacts_df, hide_index=True, width="stretch")
     with t2:
-        tk = pd.DataFrame(sorted(book.for_account(book.tickets, aid), key=lambda t: t["opened"], reverse=True))
-        tk = tk.drop(columns=["account_id"])
-        tk.columns = ["Ticket", "Opened", "Closed", "Priority", "Category", "Subject", "Status", "CSAT (1-5)"]
-        st.dataframe(tk, hide_index=True, width="stretch")
+        tickets = sorted(book.for_account(book.tickets, aid), key=lambda t: t["opened"], reverse=True)
+        if not tickets:
+            st.caption("No support tickets yet.")
+        else:
+            tk = pd.DataFrame(tickets).drop(columns=["account_id"])
+            tk.columns = ["Ticket", "Opened", "Closed", "Priority", "Category", "Subject", "Status", "CSAT (1-5)"]
+            st.dataframe(tk, hide_index=True, width="stretch")
     with t3:
         for r in nps:
             st.markdown(f"**{r['score']}/10** · {r['respondent']} · {r['date']}  \n> {r['verbatim']}")

@@ -1,0 +1,105 @@
+{
+  "ACC-004": {
+    "account_executive": "Account Executive (Orbitly)",
+    "closed_won": "2026-06-20",
+    "why_they_bought": "Store operations had no shared view of sales and labor by region; managers worked from weekly spreadsheets.",
+    "success_criteria": [
+      {
+        "id": "SC-1",
+        "criterion": "All 150 store managers using regional dashboards by end of Q3 2026",
+        "confirmed_at_kickoff": true
+      },
+      {
+        "id": "SC-2",
+        "criterion": "POS sales data refreshed daily in dashboards",
+        "confirmed_at_kickoff": true
+      }
+    ],
+    "use_cases": [
+      "Regional sales and labor dashboards",
+      "Store manager weekly review"
+    ],
+    "technical_environment": "Cloud POS with nightly export; SSO via SAML; small central IT team",
+    "commitments": [
+      {
+        "id": "CM-1",
+        "commitment": "POS integration live in the first 30 days",
+        "confirmed": true,
+        "note": "Depends on customer IT providing export credentials."
+      }
+    ]
+  },
+  "ACC-013": {
+    "account_executive": "Account Executive (Orbitly)",
+    "closed_won": "2026-11-20",
+    "why_they_bought": "14 practices with no shared view of chair utilization or no-shows; COO wants to cut no-shows before opening 3 new practices in 2027.",
+    "success_criteria": [
+      {
+        "id": "SC-1",
+        "criterion": "Chair utilization and no-show dashboards live for all 14 practices by end of February 2027",
+        "confirmed_at_kickoff": null
+      },
+      {
+        "id": "SC-2",
+        "criterion": "No-show rate down from 12% to 8% within 6 months of go-live",
+        "confirmed_at_kickoff": null
+      }
+    ],
+    "use_cases": [
+      "Practice performance dashboards",
+      "No-show tracking",
+      "Weekly practice manager review"
+    ],
+    "technical_environment": "Cloud practice management system (fictional 'ChairSide PMS'); no named IT owner yet",
+    "commitments": [
+      {
+        "id": "CM-1",
+        "commitment": "Dashboards for all 14 practices by go-live",
+        "confirmed": true,
+        "note": "In the implementation plan."
+      },
+      {
+        "id": "CM-2",
+        "commitment": "SMS appointment reminders through the practice management system, available in Q1 2027",
+        "confirmed": false,
+        "note": "Not on the product roadmap. Orbitly has no SMS reminder integration planned."
+      },
+      {
+        "id": "CM-3",
+        "commitment": "20 hours of included training",
+        "confirmed": true,
+        "note": "On the order form."
+      }
+    ]
+  },
+  "ACC-014": {
+    "account_executive": "Account Executive (Orbitly)",
+    "closed_won": "2026-09-15",
+    "why_they_bought": "Special investigations unit wanted faster fraud referrals from claims data.",
+    "success_criteria": [
+      {
+        "id": "SC-1",
+        "criterion": "Fraud-referral dashboards live for the special investigations unit",
+        "confirmed_at_kickoff": false
+      },
+      {
+        "id": "SC-2",
+        "criterion": "Referral turnaround time down 25%",
+        "confirmed_at_kickoff": false
+      }
+    ],
+    "use_cases": [
+      "Fraud-referral dashboards",
+      "Claims data integration"
+    ],
+    "technical_environment": "On-prem claims system with nightly extract; SSO via SAML; dedicated IT integration manager",
+    "commitments": [
+      {
+        "id": "CM-1",
+        "commitment": "Go-live by end of January 2027",
+        "confirmed": true,
+        "note": "In the implementation plan."
+      }
+    ]
+  }
+}

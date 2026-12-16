@@ -12,7 +12,7 @@ book = load_book()
 
 
 def test_data_loads():
-    assert len(book.accounts) == 12
+    assert len(book.accounts) == 14  # 12 live accounts + 2 in onboarding/implementation
     assert book.resolve_account("riverbend")["account_id"] == "ACC-001"
     assert book.resolve_account("ACC-003")["name"] == "Juniper Ridge Credit Union"
 
@@ -38,6 +38,7 @@ def test_every_tool_runs():
         "get_account_snapshot": {"account": "Riverbend"}, "get_usage_trends": {"account": "Riverbend", "months": 3},
         "get_support_tickets": {"account": "Juniper", "status": "open"}, "get_customer_feedback": {"account": "Halcyon"},
         "get_stakeholder_map": {"account": "Halcyon"}, "get_activity_notes": {"account": "Saltwater", "limit": 2},
+        "get_sales_handoff": {"account": "Sable Creek"}, "get_launch_plan": {"account": "Copperleaf"}, "get_launch_risk": {},
     }
     assert set(calls) == {t["name"] for t in TOOL_DEFINITIONS}
     for name, args in calls.items():

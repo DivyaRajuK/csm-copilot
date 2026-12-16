@@ -7,6 +7,7 @@ Ask it what you'd ask a sharp chief of staff:
 > *"Prep me for tomorrow's QBR with Riverbend Health."*
 > *"Which accounts are at risk this quarter and why?"*
 > *"Halcyon just lost their champion. Build me a save plan, then draft the intro email to the interim VP."*
+> *"Which launches are at risk?"* · *"Prep me for the Sable Creek kickoff."* · *"Escalate Copperleaf's POS blocker."*
 
 CSM Copilot pulls usage, support, NPS, stakeholder and CRM data, reasons over it, and writes
 **client-ready output**: QBR briefs, risk reviews, save plans and customer emails, with every claim
@@ -29,6 +30,25 @@ them, and where a model's score should be overruled by context.
 
 ![CSM Copilot portfolio view](docs/ui-portfolio.png)
 
+## The whole post-sale lifecycle
+
+CSM Copilot covers the customer from signed contract to renewal, with a health model that knows what
+stage the customer is in:
+
+```
+  Onboarding  ──▶  Implementation  ──▶  Adoption  ──▶  Renewal
+  signed to        kickoff to           live: health, QBRs, risk, expansion
+  kickoff and      go-live
+  first value
+  ───────────────────────────────      ──────────────────────────────────────
+  Launch Health                          Account health
+  (schedule, milestones, blockers,       (adoption, trend, breadth, support,
+   engagement, scope alignment)           sentiment, relationship)
+```
+
+Usage is the wrong signal before go-live, so accounts in onboarding or implementation are scored on
+whether the launch is on track instead. Once they go live, the usage-based score takes over.
+
 ## What it does
 
 | Ask | What you get |
@@ -36,13 +56,16 @@ them, and where a model's score should be overruled by context.
 | QBR prep | Bottom line, value delivered vs. the success plan, risks to handle in the room, the expansion conversation, a timed agenda, questions to ask, and a follow-up email |
 | Portfolio risk | ARR at risk, a ranked table, and per account: evidence, save play, owner, next step this week |
 | Renewals | Who renews in the next N days, health, CRM stage and commercial red flags |
+| Kickoff prep | What sales sold and why, success criteria to confirm, stakeholder gaps (no IT contact?), sales promises to reset before kickoff, a timed agenda |
+| Launch risk | Every account not yet live, ranked by Launch Health: slip vs the agreed go-live, who owns each blocker, what stands between today and go-live |
+| Blocker escalations | An internal escalation when Orbitly owns the delay, or a client-ready nudge to the right customer exec when they do |
 | Client drafts | Exec recaps, intro emails, success-plan summaries, written to the customer with no internal jargon |
 | Follow-ups | It's a conversation: "now make that email shorter" or "what about Juniper Ridge?" |
 
 ## How it works
 
 ```
- you ──ask──▶  Claude / Gemini / GPT    ──tool calls──▶  9 read-only data tools
+ you ──ask──▶  Claude / Gemini / GPT    ──tool calls──▶ 12 read-only data tools
                     ▲      reasons,                          │
                     │      cites, drafts                     ▼
                     └──────── JSON results ◀──── synthetic book of business (csv/json)
@@ -57,8 +80,9 @@ them, and where a model's score should be overruled by context.
   and keeps going until it can answer. Adaptive thinking is on; the conversation is kept so follow-ups work.
 * **Tools** ([`csm_copilot/tools.py`](csm_copilot/tools.py)): `list_accounts`, `get_account_snapshot`,
   `get_usage_trends`, `get_support_tickets`, `get_customer_feedback`, `get_stakeholder_map`,
-  `get_activity_notes`, `get_upcoming_renewals`, `get_portfolio_risk`. Each returns compact JSON with
-  source IDs so the model can cite `[T-5101]` or `[note 2026-11-18]`.
+  `get_activity_notes`, `get_upcoming_renewals`, `get_portfolio_risk`, plus the lifecycle add-on:
+  `get_sales_handoff`, `get_launch_plan`, `get_launch_risk`. Each returns compact JSON with source IDs
+  so the model can cite `[T-5101]`, `[note 2026-11-18]`, `[M-0404]` or `[handoff CM-2]`.
 * **Health model** ([`csm_copilot/health.py`](csm_copilot/health.py)): computed in code, not by the LLM,
   so the numbers are deterministic and defensible in a forecast call.
 * **Prompt** ([`csm_copilot/prompts.py`](csm_copilot/prompts.py)): this is where the CSM craft is written
@@ -90,9 +114,34 @@ test that:
 * **Halcyon Logistics** has no open tickets and decent NPS, but its champion left and nobody with budget
   authority is engaged, 54 days before renewal.
 
+### Launch Health (accounts not live yet)
+
+| Component | Weight | Signal |
+|---|---:|---|
+| Schedule | 25 | Forecast go-live vs the date agreed at kickoff |
+| Milestones | 20 | Milestones done vs milestones the baseline plan had due by today |
+| Blockers | 20 | Open blockers, who owns them (customer or Orbitly) and how long they've been open |
+| Engagement | 20 | Exec sponsor recency, a named implementation lead and IT contact, a sync in the last 14 days |
+| Scope alignment | 15 | Success criteria confirmed at kickoff; sales commitments nobody has confirmed |
+
+Same tiers. A launch is **at risk** if it's Red, Yellow with go-live in the next 30 days, or carrying an
+unconfirmed sales commitment past kickoff. Why these signals: launches rarely fail on the technical work
+alone. They fail at the seams, when what sales sold isn't what gets built, or when the sponsor who signed
+stops showing up.
+
+Traps for the launch model:
+
+* **Copperleaf Retail** is the obvious one: go-live slipped 135 days on a POS integration blocked by the
+  customer's IT team for 41 days. The question is who to escalate to, and how.
+* **Lumen Ridge Insurance** scores Green: every milestone is on time. But the exec sponsor hasn't joined
+  a sync since kickoff, and the team is building to the sales proposal's goals while he told us at kickoff
+  he'll judge it on claims cycle time. On time isn't on track.
+* **Sable Creek Dental** hasn't kicked off yet, and sales promised an SMS reminder integration that isn't
+  on the roadmap. A good kickoff plan resets that before the call, not after.
+
 ### The synthetic book of business
 
-12 accounts, $1.31M ARR, as of 2026-12-08. Generated by [`scripts/generate_data.py`](scripts/generate_data.py)
+14 accounts, $1.53M ARR (12 live, 2 in onboarding or implementation), as of 2026-12-08. Generated by [`scripts/generate_data.py`](scripts/generate_data.py)
 (seeded, reproducible) into [`data/`](data/):
 
 | File | Contents |
@@ -105,10 +154,14 @@ test that:
 | `activity_notes.jsonl` | Call, QBR, escalation and email notes |
 | `success_plans.json` | Customer objectives, metrics and status |
 | `opportunities.csv` | Renewals and expansions with stage |
+| `lifecycle.csv` | Stage, contract, kickoff, go-live (agreed, forecast, actual) and first-value dates |
+| `milestones.csv` | Launch plan per account: owner side, baseline vs current due date, status, blockers, dependencies |
+| `sales_handoff.json` | What sales sold: why they bought, success criteria, commitments and whether each is confirmed |
 
 Storylines: an expansion-ready healthy account (Riverbend), a champion departure (Halcyon), reliability
 escalations with an executive detractor (Juniper Ridge), budget-driven downgrade pressure (Saltwater),
-a stalled onboarding (Copperleaf), and a quiet SMB that may not see enough value (Willow & Finch).
+a stalled implementation (Copperleaf), a pre-kickoff account with a risky sales promise (Sable Creek),
+an on-time launch that's drifting off its goals (Lumen Ridge), and a quiet SMB that may not see enough value (Willow & Finch).
 
 ## Try it
 
@@ -120,6 +173,7 @@ pip install -r requirements-dev.txt
 
 # No API key needed:
 python -m csm_copilot --health        # portfolio health table
+python -m csm_copilot --launch        # launches in onboarding and implementation
 pytest                                # offline tests: agent loops, tools, health model, web app
 
 # With Claude:
@@ -172,6 +226,7 @@ order Claude, Gemini, OpenAI.
 ## Sample output
 
 * [`examples/portfolio-health.txt`](examples/portfolio-health.txt): the rules-based health table
+* [`examples/launch-health.txt`](examples/launch-health.txt): the Launch Health table
 * Live agent runs (QBR brief, risk review, save plan + email): generate them with
   `python scripts/run_examples.py` (add `--provider gemini` or `--provider openai` for the other engines),
   which writes them to `examples/`.
@@ -193,8 +248,8 @@ csm_copilot/
   agent.py      tool-use loop on the Claude API + provider switch
   gemini_agent.py  the same loop on the Gemini API
   openai_agent.py  the same loop on the OpenAI Responses API
-  tools.py      9 read-only tools + JSON schemas
-  health.py     rules-based health score
+  tools.py      12 read-only tools + JSON schemas
+  health.py     rules-based account health + Launch Health
   prompts.py    system prompt (the CSM playbook)
   data.py       loads ./data
   __main__.py   CLI

@@ -27,6 +27,9 @@ EXAMPLES = {
         "Halcyon Logistics just lost their champion. Build me a save plan for the renewal.",
         "Now draft a short email from me to Reggie Tan asking for a 30-minute intro meeting.",
     ],
+    "launch-risk-review.md": ["Which launches are at risk, and what should I do this week?"],
+    "kickoff-prep-sable-creek.md": ["Prep me for the Sable Creek Dental kickoff on Dec 15."],
+    "copperleaf-blocker-escalation.md": ["Copperleaf's POS integration is blocked. Draft the escalation."],
 }
 
 

@@ -1,0 +1,11 @@
+
+Launches (onboarding and implementation) as of 2026-12-08  (Orbitly (fictional), synthetic data)
+
+Account                      Stage                ARR     Go-live  Slip Score  Tier   Risk  Weakest areas
+------------------------------------------------------------------------------------------------------------------------
+Copperleaf Retail Group      Implementation    72,000  2027-02-12  135d    35  Red    YES   schedule 0/25, milestones 0/20
+Lumen Ridge Insurance        Implementation   168,000  2027-01-29    0d    84  Green        scope 7/15, engagement 12/20
+Sable Creek Dental Partners  Onboarding        58,000  2027-02-26    0d    90  Green        scope 8/15
+
+ARR in launch: $298,000. Slip = forecast go-live vs the date agreed at kickoff.
+

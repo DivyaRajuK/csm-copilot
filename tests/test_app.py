@@ -15,10 +15,15 @@ def test_views_render_without_key(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     at = AppTest.from_file(APP, default_timeout=60).run()
     assert not at.exception
-    assert at.metric[0].value == "$1.31M"
+    assert at.metric[0].value == "$1.53M"
     at.selectbox[0].set_value("Halcyon Logistics").run()
     assert not at.exception
     assert any(m.value == "36 / 100" for m in at.metric)
+    for name, score in [("Sable Creek Dental Partners", "90 / 100"), ("Lumen Ridge Insurance", "84 / 100"),
+                        ("Copperleaf Retail Group", "35 / 100")]:  # pre-go-live accounts show Launch Health
+        at.selectbox[0].set_value(name).run()
+        assert not at.exception, name
+        assert any(m.label == "Launch health" and m.value == score for m in at.metric), name
 
 
 class FakeCopilot:

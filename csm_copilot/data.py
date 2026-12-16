@@ -39,6 +39,11 @@ class BookOfBusiness:
     notes: list[dict]
     success_plans: dict
     meta: dict
+    # Lifecycle add-on (onboarding and implementation). Optional: without these
+    # files every account is treated as live (stage "Adoption"), exactly as in v1.
+    lifecycle: list[dict] = field(default_factory=list)
+    milestones: list[dict] = field(default_factory=list)
+    sales_handoff: dict = field(default_factory=dict)
     _by_id: dict = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
@@ -63,10 +68,21 @@ class BookOfBusiness:
     def for_account(self, rows: list[dict], account_id: str) -> list[dict]:
         return [r for r in rows if r["account_id"] == account_id]
 
+    def lifecycle_for(self, account_id: str) -> dict | None:
+        return next((r for r in self.lifecycle if r["account_id"] == account_id), None)
+
+    def stage(self, account_id: str) -> str:
+        """Onboarding, Implementation or Adoption (live). Defaults to Adoption."""
+        row = self.lifecycle_for(account_id)
+        return row["stage"] if row else "Adoption"
+
 
 @lru_cache(maxsize=4)
 def load_book(data_dir: str | None = None) -> BookOfBusiness:
     d = Path(data_dir) if data_dir else DEFAULT_DATA_DIR
+    def optional_csv(name: str) -> list[dict]:
+        return _read_csv(d / name) if (d / name).exists() else []
+
     notes = [json.loads(line) for line in (d / "activity_notes.jsonl").read_text().splitlines() if line.strip()]
     return BookOfBusiness(
         accounts=_read_csv(d / "accounts.csv"),
@@ -78,4 +94,7 @@ def load_book(data_dir: str | None = None) -> BookOfBusiness:
         notes=notes,
         success_plans=json.loads((d / "success_plans.json").read_text()),
         meta=json.loads((d / "meta.json").read_text()),
+        lifecycle=optional_csv("lifecycle.csv"),
+        milestones=optional_csv("milestones.csv"),
+        sales_handoff=json.loads((d / "sales_handoff.json").read_text()) if (d / "sales_handoff.json").exists() else {},
     )

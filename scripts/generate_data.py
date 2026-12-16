@@ -11,7 +11,10 @@ something real to reason about:
   * Halcyon Logistics     - champion left, usage sliding, renewal in ~8 weeks
   * Juniper Ridge CU      - P1 escalations on data sync, exec detractor
   * Saltwater Media       - budget cuts, asking about a downgrade
-  * Copperleaf Retail     - never fully onboarded, low seat activation
+  * Copperleaf Retail     - implementation stalled: POS integration blocked on customer IT, go-live slipped
+  * Sable Creek Dental    - (onboarding) sales promised an SMS integration that isn't on the roadmap
+  * Lumen Ridge Insurance - (implementation) on schedule, but the exec sponsor has gone quiet and
+                            the goals agreed at kickoff differ from what sales sold
   * Meridian Biotech      - strong adoption, new team asking for access
 
 Run:  python scripts/generate_data.py
@@ -132,6 +135,23 @@ ACCOUNTS = [
         feature_mix=dict(dashboards=0.80, workflow_automation=0.52, integrations=0.58, ai_insights=0.30, mobile=0.22),
         next_meeting=None,
     ),
+    # --- Pre-go-live accounts (lifecycle add-on). No usage yet: trend is all None.
+    dict(
+        account_id="ACC-013", name="Sable Creek Dental Partners", industry="Healthcare (dental service organization)",
+        segment="Mid-Market", arr=58_000, seats=90, plan="Growth", start="2026-12-01",
+        renewal="2027-11-30", csm="You", region="US-Central", hq="Fictional, US",
+        base_users=0, trend=[None] * 12, pre_live=True,
+        feature_mix=dict(dashboards=0, workflow_automation=0, integrations=0, ai_insights=0, mobile=0),
+        next_meeting=dict(type="Onboarding kickoff", date="2026-12-15", attendees=["C-1301", "C-1302"]),
+    ),
+    dict(
+        account_id="ACC-014", name="Lumen Ridge Insurance", industry="Insurance (property & casualty)",
+        segment="Enterprise", arr=168_000, seats=220, plan="Enterprise", start="2026-10-01",
+        renewal="2027-09-30", csm="You", region="US-East", hq="Fictional, US",
+        base_users=0, trend=[None] * 12, pre_live=True,
+        feature_mix=dict(dashboards=0, workflow_automation=0, integrations=0, ai_insights=0, mobile=0),
+        next_meeting=None,
+    ),
 ]
 
 # --------------------------------------------------------------------------
@@ -178,6 +198,13 @@ CONTACTS = [
     # Kestrel
     ("C-1201", "ACC-012", "Aisha Rahman", "VP, Supply Chain", "Champion", "Executive sponsor", "active", "2026-11-10"),
     ("C-1202", "ACC-012", "Glen Porter", "Planning Systems Lead", "Supporter", "Day-to-day admin", "active", "2026-12-03"),
+    # Sable Creek Dental (onboarding). Note: no IT/Security contact yet.
+    ("C-1301", "ACC-013", "Renee Okafor", "Chief Operating Officer", "Supporter", "Executive sponsor", "active", "2026-11-18"),
+    ("C-1302", "ACC-013", "Marco Delgado", "Practice Operations Manager", "Champion", "Implementation lead", "active", "2026-12-03"),
+    # Lumen Ridge Insurance (implementation)
+    ("C-1401", "ACC-014", "Victor Han", "SVP, Claims", "Neutral", "Executive sponsor", "active", "2026-10-06"),
+    ("C-1402", "ACC-014", "Nora Castellanos", "Director, Claims Operations", "Champion", "Implementation lead", "active", "2026-12-01"),
+    ("C-1403", "ACC-014", "Ed Mbeki", "IT Integration Manager", "Supporter", "IT/Security", "active", "2026-12-01"),
 ]
 
 # --------------------------------------------------------------------------
@@ -196,8 +223,11 @@ STORY_TICKETS = [
     ("T-5345", "ACC-003", "2026-12-02", None, "P2", "Performance", "Member dashboard load times > 20s", "open", None),
     ("T-5401", "ACC-004", "2026-08-02", "2026-08-09", "P3", "Onboarding", "POS integration setup questions", "closed", 4),
     ("T-5422", "ACC-004", "2026-10-11", None, "P3", "Onboarding", "Store managers can't find their regional dashboards", "open", None),
+    ("T-5455", "ACC-004", "2026-10-28", None, "P3", "Implementation", "POS export credentials not provisioned; POS integration on hold", "open", None),
     ("T-5502", "ACC-005", "2026-11-15", "2026-11-16", "P3", "Access", "Provision access for Quality team pilot (8 users)", "closed", 5),
     ("T-5605", "ACC-006", "2026-11-12", "2026-11-14", "P3", "Billing", "Asked for pricing on moving from Growth to Starter plan", "closed", 3),
+    ("T-5701", "ACC-014", "2026-10-27", "2026-10-29", "P3", "Implementation", "SAML attribute mapping for claims adjuster groups", "closed", 5),
+    ("T-5718", "ACC-014", "2026-11-20", "2026-11-25", "P3", "Implementation", "Claims system extract: date fields in local time", "closed", 4),
 ]
 
 NPS = [
@@ -223,6 +253,13 @@ NPS = [
 
 NOTES = [
     # (account, date, type, author, summary)
+    ("ACC-013", "2026-11-20", "Sales handoff", "Account Executive", "Closed-won: 14 practices, 90 seats. Renee (COO) wants one view of chair utilization and no-shows across practices. Marco runs day-to-day. I told them SMS appointment reminders through their practice management system would be available in Q1."),
+    ("ACC-013", "2026-12-03", "Email", "You", "Intro email with Marco. He's excited and asked when the SMS reminder integration turns on, since that's what sold Renee. Kickoff booked for 12/15 with Renee and Marco. No IT contact named yet for the practice management system connection."),
+    ("ACC-014", "2026-10-06", "Kickoff", "You", "Implementation kickoff with Victor, Nora and Ed. Victor said the real priority is cutting claims cycle time by 15%, not the fraud-referral dashboards in the sales proposal. Agreed to revisit success criteria in writing; not yet done."),
+    ("ACC-014", "2026-10-20", "Implementation sync", "Implementation Consultant", "SSO in progress with Ed. Nora attending. Victor sent regrets."),
+    ("ACC-014", "2026-11-03", "Implementation sync", "Implementation Consultant", "SSO live (T-5701). Claims extract integration started. Victor did not attend; Nora says he's busy with year-end reserves."),
+    ("ACC-014", "2026-11-17", "Implementation sync", "Implementation Consultant", "Claims integration nearly done (T-5718 fixed). Dashboards being built to the fraud-referral spec from the sales proposal. Victor absent again."),
+    ("ACC-014", "2026-12-01", "Implementation sync", "You", "On schedule for 1/29 go-live. Nora asked whether the dashboards will show claims cycle time, because that's what Victor will judge it on. Current build is still the fraud-referral spec. Victor has not joined a sync since kickoff."),
     ("ACC-001", "2026-09-10", "QBR", "You", "Q3 QBR with Dana and Marcus. Reviewed throughput dashboards across 3 hospitals; ED wait-time visibility credited with 11% reduction in boarding time (customer-reported). Marcus wants to automate denial follow-up workflows in revenue cycle; asked for a scoping session. Success plan goals reaffirmed."),
     ("ACC-001", "2026-10-21", "Email", "You", "Dana mentioned new CFO Gwen Halloway started in October and is reviewing all vendor spend ahead of FY27 budgeting. Dana offered to introduce us at the December QBR."),
     ("ACC-001", "2026-11-18", "Call", "You", "Prep call with Dana for December QBR. She wants the QBR to show measurable ROI for the CFO, and a plan for revenue cycle automation. Concerned about EHR feed reliability raised by IT."),
@@ -236,6 +273,8 @@ NOTES = [
     ("ACC-003", "2026-12-04", "Call", "Support Engineer", "Working session with Sasha on T-5342. Engineering building a schema-change detector for the connector; target release 12/18."),
     ("ACC-004", "2026-07-15", "Kickoff", "You", "Onboarding kickoff. Goal: all 150 store managers using regional dashboards by end of Q3. POS integration first."),
     ("ACC-004", "2026-10-20", "Call", "You", "Rollout behind plan: 60 of 150 managers activated. Carla's team lacks training bandwidth during holiday season. Suggested train-the-trainer program in January."),
+    ("ACC-004", "2026-10-28", "Implementation sync", "Implementation Consultant", "POS integration blocked: Copperleaf IT has not provisioned the POS export credentials (T-5455). Hugo chased twice. Store rollout can't finish without POS sales data in the dashboards."),
+    ("ACC-004", "2026-11-18", "Implementation sync", "You", "POS credentials still not provisioned. Copperleaf IT is in a holiday change freeze until 2027-01-06. Carla is aware but hasn't escalated to her CIO. Forecast go-live moved to 2027-02-12. Train-the-trainer planned for January."),
     ("ACC-005", "2026-11-20", "Call", "You", "Ingrid confirmed Quality team pilot (8 users) going well. Nadia Farouk (Head of Quality) wants a 35-seat rollout in Q1. Potential ~$30k expansion."),
     ("ACC-006", "2026-11-14", "Call", "You", "Jules and Mia (Finance): 20% tools budget cut for 2027. Asked about moving to Starter plan, which would drop workflow automation. Usage of automation is low (~18% of users) so they may not see value in it."),
     ("ACC-007", "2026-10-28", "QBR", "You", "Steady state. Shift-supervisor adoption strong. Rob interested in AI insights for predictive maintenance but no budget until FY27."),
@@ -293,6 +332,108 @@ OPPORTUNITIES = [
 ]
 
 
+# --------------------------------------------------------------------------
+# Lifecycle add-on: onboarding and implementation.
+# (account, stage, contract_signed, kickoff, baseline_go_live, forecast_go_live,
+#  actual_go_live, first_value_target_days, first_value_date)
+# Adoption accounts carry their historical launch dates, which gives a
+# time-to-value benchmark real history.
+# --------------------------------------------------------------------------
+LIFECYCLE = [
+    ("ACC-001", "Adoption", "2024-03-08", "2024-04-03", "2024-06-28", "2024-06-21", "2024-06-21", 60, "2024-05-20"),
+    ("ACC-002", "Adoption", "2023-01-12", "2023-02-06", "2023-04-28", "2023-05-19", "2023-05-19", 60, "2023-04-10"),
+    ("ACC-003", "Adoption", "2024-07-25", "2024-08-20", "2024-10-31", "2024-11-08", "2024-11-08", 60, "2024-10-15"),
+    ("ACC-004", "Implementation", "2026-06-20", "2026-07-15", "2026-09-30", "2027-02-12", None, 45, "2026-09-02"),
+    ("ACC-005", "Adoption", "2023-08-10", "2023-09-05", "2023-11-17", "2023-11-10", "2023-11-10", 60, "2023-10-20"),
+    ("ACC-006", "Adoption", "2023-12-20", "2024-01-18", "2024-03-15", "2024-03-29", "2024-03-29", 45, "2024-03-01"),
+    ("ACC-007", "Adoption", "2023-10-12", "2023-11-06", "2024-01-26", "2024-02-09", "2024-02-09", 60, "2024-01-12"),
+    ("ACC-008", "Adoption", "2024-05-10", "2024-06-04", "2024-08-16", "2024-08-16", "2024-08-16", 60, "2024-07-26"),
+    ("ACC-009", "Adoption", "2025-02-14", "2025-03-04", "2025-04-04", "2025-04-04", "2025-04-04", 30, "2025-03-28"),
+    ("ACC-010", "Adoption", "2024-09-12", "2024-10-03", "2024-12-13", "2025-01-17", "2025-01-17", 60, "2024-12-06"),
+    ("ACC-011", "Adoption", "2025-04-17", "2025-05-06", "2025-06-06", "2025-06-27", "2025-06-27", 30, "2025-06-20"),
+    ("ACC-012", "Adoption", "2024-02-09", "2024-03-05", "2024-05-17", "2024-05-10", "2024-05-10", 60, "2024-04-22"),
+    ("ACC-013", "Onboarding", "2026-11-20", "2026-12-15", "2027-02-26", "2027-02-26", None, 45, None),
+    ("ACC-014", "Implementation", "2026-09-15", "2026-10-06", "2027-01-29", "2027-01-29", None, 60, None),
+]
+
+# (id, account, phase, name, owner_side, owner_contact, baseline_due, due, completed,
+#  status, depends_on, blocker, blocked_since, is_first_value)
+MILESTONES = [
+    # Copperleaf: POS integration blocked on customer IT; rollout waits on it.
+    ("M-0401", "ACC-004", "Onboarding", "Kickoff and success plan", "Orbitly", "You", "2026-07-15", "2026-07-15", "2026-07-15", "Done", None, None, None, 0),
+    ("M-0402", "ACC-004", "Implementation", "SSO configured", "Customer", "Hugo Lindqvist", "2026-07-31", "2026-07-31", "2026-08-05", "Done", None, None, None, 0),
+    ("M-0403", "ACC-004", "Implementation", "Pilot region dashboards live", "Orbitly", "Implementation Consultant", "2026-08-29", "2026-08-29", "2026-09-02", "Done", "M-0402", None, None, 1),
+    ("M-0404", "ACC-004", "Implementation", "POS sales data integration", "Customer", "Copperleaf IT (no named owner)", "2026-08-15", "2027-01-16", None, "Blocked", "M-0402", "Customer IT has not provisioned POS export credentials; IT change freeze until 2027-01-06", "2026-10-28", 0),
+    ("M-0405", "ACC-004", "Training", "Train-the-trainer program for regional leads", "Customer", "Carla Jimenez", "2026-09-15", "2027-01-22", None, "Not started", "M-0403", None, None, 0),
+    ("M-0406", "ACC-004", "Rollout", "Rollout to all 150 store managers", "Customer", "Carla Jimenez", "2026-09-30", "2027-02-05", None, "In progress", "M-0404;M-0405", None, None, 0),
+    ("M-0407", "ACC-004", "Go-live", "Go-live sign-off", "Orbitly", "You", "2026-09-30", "2027-02-12", None, "Not started", "M-0406", None, None, 0),
+    # Sable Creek: nothing due yet; kickoff on 12/15.
+    ("M-1301", "ACC-013", "Onboarding", "Kickoff call", "Orbitly", "You", "2026-12-15", "2026-12-15", None, "Not started", None, None, None, 0),
+    ("M-1302", "ACC-013", "Onboarding", "Success criteria confirmed in writing", "Customer", "Renee Okafor", "2026-12-19", "2026-12-19", None, "Not started", "M-1301", None, None, 0),
+    ("M-1303", "ACC-013", "Implementation", "Practice management system data connection", "Customer", None, "2027-01-15", "2027-01-15", None, "Not started", "M-1301", None, None, 0),
+    ("M-1304", "ACC-013", "Implementation", "Chair utilization and no-show dashboards for 14 practices", "Orbitly", "Implementation Consultant", "2027-02-05", "2027-02-05", None, "Not started", "M-1303", None, None, 1),
+    ("M-1305", "ACC-013", "Training", "Admin and practice manager training", "Orbitly", "Implementation Consultant", "2027-02-19", "2027-02-19", None, "Not started", "M-1304", None, None, 0),
+    ("M-1306", "ACC-013", "Go-live", "Go-live sign-off", "Orbitly", "You", "2027-02-26", "2027-02-26", None, "Not started", "M-1305", None, None, 0),
+    # Lumen Ridge: every milestone on time.
+    ("M-1401", "ACC-014", "Onboarding", "Kickoff", "Orbitly", "You", "2026-10-06", "2026-10-06", "2026-10-06", "Done", None, None, None, 0),
+    ("M-1402", "ACC-014", "Implementation", "SSO and user provisioning", "Customer", "Ed Mbeki", "2026-10-31", "2026-10-31", "2026-10-29", "Done", "M-1401", None, None, 0),
+    ("M-1403", "ACC-014", "Implementation", "Claims system data integration", "Orbitly", "Implementation Consultant", "2026-11-27", "2026-11-27", "2026-11-25", "Done", "M-1402", None, None, 0),
+    ("M-1404", "ACC-014", "Implementation", "Fraud-referral dashboards configured", "Orbitly", "Implementation Consultant", "2026-12-18", "2026-12-18", None, "In progress", "M-1403", None, None, 0),
+    ("M-1405", "ACC-014", "Implementation", "Success metric baseline captured", "Customer", "Nora Castellanos", "2026-12-18", "2026-12-18", None, "Not started", "M-1403", None, None, 0),
+    ("M-1406", "ACC-014", "Training", "Admin and adjuster lead training", "Orbitly", "Implementation Consultant", "2027-01-08", "2027-01-08", None, "Not started", "M-1404", None, None, 0),
+    ("M-1407", "ACC-014", "Go-live", "UAT sign-off", "Customer", "Victor Han", "2027-01-22", "2027-01-22", None, "Not started", "M-1406", None, None, 0),
+    ("M-1408", "ACC-014", "Go-live", "Go-live", "Orbitly", "You", "2027-01-29", "2027-01-29", None, "Not started", "M-1407", None, None, 1),
+]
+
+# What sales sold, as handed to CS. confirmed_at_kickoff: None = kickoff not held yet.
+SALES_HANDOFF = {
+    "ACC-004": {
+        "account_executive": "Account Executive (Orbitly)",
+        "closed_won": "2026-06-20",
+        "why_they_bought": "Store operations had no shared view of sales and labor by region; managers worked from weekly spreadsheets.",
+        "success_criteria": [
+            {"id": "SC-1", "criterion": "All 150 store managers using regional dashboards by end of Q3 2026", "confirmed_at_kickoff": True},
+            {"id": "SC-2", "criterion": "POS sales data refreshed daily in dashboards", "confirmed_at_kickoff": True},
+        ],
+        "use_cases": ["Regional sales and labor dashboards", "Store manager weekly review"],
+        "technical_environment": "Cloud POS with nightly export; SSO via SAML; small central IT team",
+        "commitments": [
+            {"id": "CM-1", "commitment": "POS integration live in the first 30 days", "confirmed": True, "note": "Depends on customer IT providing export credentials."},
+        ],
+    },
+    "ACC-013": {
+        "account_executive": "Account Executive (Orbitly)",
+        "closed_won": "2026-11-20",
+        "why_they_bought": "14 practices with no shared view of chair utilization or no-shows; COO wants to cut no-shows before opening 3 new practices in 2027.",
+        "success_criteria": [
+            {"id": "SC-1", "criterion": "Chair utilization and no-show dashboards live for all 14 practices by end of February 2027", "confirmed_at_kickoff": None},
+            {"id": "SC-2", "criterion": "No-show rate down from 12% to 8% within 6 months of go-live", "confirmed_at_kickoff": None},
+        ],
+        "use_cases": ["Practice performance dashboards", "No-show tracking", "Weekly practice manager review"],
+        "technical_environment": "Cloud practice management system (fictional 'ChairSide PMS'); no named IT owner yet",
+        "commitments": [
+            {"id": "CM-1", "commitment": "Dashboards for all 14 practices by go-live", "confirmed": True, "note": "In the implementation plan."},
+            {"id": "CM-2", "commitment": "SMS appointment reminders through the practice management system, available in Q1 2027", "confirmed": False, "note": "Not on the product roadmap. Orbitly has no SMS reminder integration planned."},
+            {"id": "CM-3", "commitment": "20 hours of included training", "confirmed": True, "note": "On the order form."},
+        ],
+    },
+    "ACC-014": {
+        "account_executive": "Account Executive (Orbitly)",
+        "closed_won": "2026-09-15",
+        "why_they_bought": "Special investigations unit wanted faster fraud referrals from claims data.",
+        "success_criteria": [
+            {"id": "SC-1", "criterion": "Fraud-referral dashboards live for the special investigations unit", "confirmed_at_kickoff": False},
+            {"id": "SC-2", "criterion": "Referral turnaround time down 25%", "confirmed_at_kickoff": False},
+        ],
+        "use_cases": ["Fraud-referral dashboards", "Claims data integration"],
+        "technical_environment": "On-prem claims system with nightly extract; SSO via SAML; dedicated IT integration manager",
+        "commitments": [
+            {"id": "CM-1", "commitment": "Go-live by end of January 2027", "confirmed": True, "note": "In the implementation plan."},
+        ],
+    },
+}
+
+
 def month_starts(n: int) -> list[date]:
     out = []
     y, m = AS_OF.year, AS_OF.month
@@ -344,6 +485,8 @@ def build_generic_tickets(rng: random.Random) -> list[tuple]:
     story = {t[1] for t in STORY_TICKETS}
     rows, n = [], 6000
     for acct in ACCOUNTS:
+        if acct.get("pre_live"):
+            continue  # not live yet: only hand-written implementation tickets
         k = 2 if acct["account_id"] in story else rng.randint(1, 4)
         for _ in range(k):
             n += 1
@@ -388,6 +531,16 @@ def main() -> None:
     with (DATA_DIR / "activity_notes.jsonl").open("w") as f:
         for acct, d, typ, author, summary in NOTES:
             f.write(json.dumps({"account_id": acct, "date": d, "type": typ, "author": author, "summary": summary}) + "\n")
+
+    write_csv(DATA_DIR / "lifecycle.csv",
+              ["account_id", "stage", "contract_signed", "kickoff", "baseline_go_live", "forecast_go_live",
+               "actual_go_live", "first_value_target_days", "first_value_date"],
+              [tuple("" if v is None else v for v in r) for r in LIFECYCLE])
+    write_csv(DATA_DIR / "milestones.csv",
+              ["milestone_id", "account_id", "phase", "name", "owner_side", "owner_contact", "baseline_due", "due",
+               "completed", "status", "depends_on", "blocker", "blocked_since", "is_first_value"],
+              [tuple("" if v is None else v for v in r) for r in MILESTONES])
+    (DATA_DIR / "sales_handoff.json").write_text(json.dumps(SALES_HANDOFF, indent=2) + "\n")
 
     meetings = [{"account_id": a["account_id"], **a["next_meeting"]} for a in ACCOUNTS if a["next_meeting"]]
     (DATA_DIR / "success_plans.json").write_text(json.dumps(SUCCESS_PLANS, indent=2) + "\n")

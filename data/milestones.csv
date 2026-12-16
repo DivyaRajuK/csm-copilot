@@ -1,0 +1,22 @@
+milestone_id,account_id,phase,name,owner_side,owner_contact,baseline_due,due,completed,status,depends_on,blocker,blocked_since,is_first_value
+M-0401,ACC-004,Onboarding,Kickoff and success plan,Orbitly,You,2026-07-15,2026-07-15,2026-07-15,Done,,,,0
+M-0402,ACC-004,Implementation,SSO configured,Customer,Hugo Lindqvist,2026-07-31,2026-07-31,2026-08-05,Done,,,,0
+M-0403,ACC-004,Implementation,Pilot region dashboards live,Orbitly,Implementation Consultant,2026-08-29,2026-08-29,2026-09-02,Done,M-0402,,,1
+M-0404,ACC-004,Implementation,POS sales data integration,Customer,Copperleaf IT (no named owner),2026-08-15,2027-01-16,,Blocked,M-0402,Customer IT has not provisioned POS export credentials; IT change freeze until 2027-01-06,2026-10-28,0
+M-0405,ACC-004,Training,Train-the-trainer program for regional leads,Customer,Carla Jimenez,2026-09-15,2027-01-22,,Not started,M-0403,,,0
+M-0406,ACC-004,Rollout,Rollout to all 150 store managers,Customer,Carla Jimenez,2026-09-30,2027-02-05,,In progress,M-0404;M-0405,,,0
+M-0407,ACC-004,Go-live,Go-live sign-off,Orbitly,You,2026-09-30,2027-02-12,,Not started,M-0406,,,0
+M-1301,ACC-013,Onboarding,Kickoff call,Orbitly,You,2026-12-15,2026-12-15,,Not started,,,,0
+M-1302,ACC-013,Onboarding,Success criteria confirmed in writing,Customer,Renee Okafor,2026-12-19,2026-12-19,,Not started,M-1301,,,0
+M-1303,ACC-013,Implementation,Practice management system data connection,Customer,,2027-01-15,2027-01-15,,Not started,M-1301,,,0
+M-1304,ACC-013,Implementation,Chair utilization and no-show dashboards for 14 practices,Orbitly,Implementation Consultant,2027-02-05,2027-02-05,,Not started,M-1303,,,1
+M-1305,ACC-013,Training,Admin and practice manager training,Orbitly,Implementation Consultant,2027-02-19,2027-02-19,,Not started,M-1304,,,0
+M-1306,ACC-013,Go-live,Go-live sign-off,Orbitly,You,2027-02-26,2027-02-26,,Not started,M-1305,,,0
+M-1401,ACC-014,Onboarding,Kickoff,Orbitly,You,2026-10-06,2026-10-06,2026-10-06,Done,,,,0
+M-1402,ACC-014,Implementation,SSO and user provisioning,Customer,Ed Mbeki,2026-10-31,2026-10-31,2026-10-29,Done,M-1401,,,0
+M-1403,ACC-014,Implementation,Claims system data integration,Orbitly,Implementation Consultant,2026-11-27,2026-11-27,2026-11-25,Done,M-1402,,,0
+M-1404,ACC-014,Implementation,Fraud-referral dashboards configured,Orbitly,Implementation Consultant,2026-12-18,2026-12-18,,In progress,M-1403,,,0
+M-1405,ACC-014,Implementation,Success metric baseline captured,Customer,Nora Castellanos,2026-12-18,2026-12-18,,Not started,M-1403,,,0
+M-1406,ACC-014,Training,Admin and adjuster lead training,Orbitly,Implementation Consultant,2027-01-08,2027-01-08,,Not started,M-1404,,,0
+M-1407,ACC-014,Go-live,UAT sign-off,Customer,Victor Han,2027-01-22,2027-01-22,,Not started,M-1406,,,0
+M-1408,ACC-014,Go-live,Go-live,Orbitly,You,2027-01-29,2027-01-29,,Not started,M-1407,,,1

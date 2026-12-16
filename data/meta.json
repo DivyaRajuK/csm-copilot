@@ -21,6 +21,15 @@
         "C-301",
         "C-302"
       ]
+    },
+    {
+      "account_id": "ACC-013",
+      "type": "Onboarding kickoff",
+      "date": "2026-12-15",
+      "attendees": [
+        "C-1301",
+        "C-1302"
+      ]
     }
   ],
   "disclaimer": "All companies, people and figures are synthetic and generated for demonstration."

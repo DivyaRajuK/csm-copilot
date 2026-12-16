@@ -3,6 +3,7 @@
   python -m csm_copilot "Prep me for tomorrow's QBR with Riverbend Health"
   python -m csm_copilot                      # interactive chat
   python -m csm_copilot --health             # portfolio health table, no API key needed
+  python -m csm_copilot --launch             # onboarding and implementation launches, no API key needed
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .data import load_book
-from .health import score_portfolio
+from .health import score_launches, score_portfolio
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "outputs"
 
@@ -22,13 +23,29 @@ OUTPUT_DIR = Path(__file__).resolve().parent.parent / "outputs"
 def print_health_table() -> None:
     book = load_book()
     print(f"\nPortfolio health as of {book.meta['as_of']}  ({book.meta['vendor']}, synthetic data)\n")
-    print(f"{'Account':28} {'ARR':>10} {'Renewal':>11} {'Score':>5}  {'Tier':6} {'Risk':4}  Weakest areas")
+    print(f"{'Account':28} {'Stage':14} {'ARR':>10} {'Renewal':>11} {'Score':>5}  {'Tier':6} {'Risk':4}  Weakest areas")
     print("-" * 120)
     for s in score_portfolio(book):
-        ratios = {k: int(v.split("/")[0]) / int(v.split("/")[1]) for k, v in s["components"].items()}
-        top = ", ".join(f"{k} {s['components'][k]}" for k in sorted(ratios, key=ratios.get)[:2] if ratios[k] < 0.7)
-        print(f"{s['name'][:28]:28} {s['arr']:>10,} {s['renewal']:>11} {s['score']:>5}  {s['tier']:6} {'YES' if s['at_risk'] else '':4}  {top[:52]}")
-    print()
+        mark = "*" if s["model"] == "Launch health" else " "
+        print(f"{s['name'][:28]:28} {s['stage']:14} {s['arr']:>10,} {s['renewal']:>11} {s['score']:>4}{mark}  {s['tier']:6} {'YES' if s['at_risk'] else '':4}  {_weakest(s)[:40]}")
+    print("\n* Launch Health: account not live yet, scored on schedule, milestones, blockers, engagement and scope.\n")
+
+
+def _weakest(s: dict) -> str:
+    ratios = {k: int(v.split("/")[0]) / int(v.split("/")[1]) for k, v in s["components"].items()}
+    return ", ".join(f"{k} {s['components'][k]}" for k in sorted(ratios, key=ratios.get)[:2] if ratios[k] < 0.7)
+
+
+def print_launch_table() -> None:
+    book = load_book()
+    launches = score_launches(book)
+    print(f"\nLaunches (onboarding and implementation) as of {book.meta['as_of']}  ({book.meta['vendor']}, synthetic data)\n")
+    print(f"{'Account':28} {'Stage':14} {'ARR':>9} {'Go-live':>11} {'Slip':>5} {'Score':>5}  {'Tier':6} {'Risk':4}  Weakest areas")
+    print("-" * 120)
+    for s in launches:
+        lc = s["launch"]
+        print(f"{s['name'][:28]:28} {s['stage']:14} {s['arr']:>9,} {lc.get('forecast_go_live') or '':>11} {lc.get('go_live_slip_days', 0):>4}d {s['score']:>5}  {s['tier']:6} {'YES' if s['at_risk'] else '':4}  {_weakest(s)[:36]}")
+    print(f"\nARR in launch: ${sum(s['arr'] for s in launches):,}. Slip = forecast go-live vs the date agreed at kickoff.\n")
 
 
 def _trace(name: str, tool_input: dict) -> None:
@@ -48,12 +65,16 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="csm-copilot", description="AI account intelligence for Customer Success (Claude, Gemini or OpenAI).")
     p.add_argument("question", nargs="*", help="What you want help with. Omit for an interactive session.")
     p.add_argument("--health", action="store_true", help="Print the rules-based portfolio health table (no API call).")
+    p.add_argument("--launch", action="store_true", help="Print Launch Health for accounts in onboarding or implementation (no API call).")
     p.add_argument("--provider", choices=["claude", "gemini", "openai"], help="Model provider (default: CSM_COPILOT_PROVIDER, else the first API key found (Claude, Gemini, OpenAI)).")
     p.add_argument("--no-save", action="store_true", help="Don't write answers to outputs/.")
     args = p.parse_args(argv)
 
     if args.health:
         print_health_table()
+        return 0
+    if args.launch:
+        print_launch_table()
         return 0
 
     from .agent import make_copilot  # imported late so --health works without an SDK configured
@@ -76,7 +97,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print("CSM Copilot (synthetic data). Ask about an account or your portfolio. Ctrl-D to quit.")
     print("Try: Prep me for tomorrow's QBR with Riverbend Health")
-    print("     Which accounts are at risk this quarter and why?\n")
+    print("     Which accounts are at risk this quarter and why?")
+    print("     Which launches are at risk? / Prep me for the Sable Creek kickoff\n")
     while True:
         try:
             q = input("you> ").strip()

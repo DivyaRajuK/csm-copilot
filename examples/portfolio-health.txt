@@ -1,18 +1,22 @@
 
 Portfolio health as of 2026-12-08  (Orbitly (fictional), synthetic data)
 
-Account                             ARR     Renewal Score  Tier   Risk  Weakest areas
+Account                      Stage                 ARR     Renewal Score  Tier   Risk  Weakest areas
 ------------------------------------------------------------------------------------------------------------------------
-Halcyon Logistics               142,000  2027-01-31    36  Red    YES   trend 0/20, relationship 0/15
-Willow & Finch Legal             36,000  2027-04-30    42  Red    YES   relationship 0/15, sentiment 5/15
-Copperleaf Retail Group          72,000  2027-06-30    45  Red    YES   adoption 4/25, breadth 2/10
-Juniper Ridge Credit Union       96,000  2027-02-15    54  Red    YES   support 0/15, sentiment 0/15
-Saltwater Media                  64,000  2027-01-15    56  Yellow YES   adoption 10/25, trend 8/20
-Larkspur University             124,000  2027-05-31    60  Yellow       trend 0/20, adoption 10/25
-Granite Peak Energy             158,000  2027-09-30    78  Green        sentiment 10/15
-Tallgrass Manufacturing          88,000  2027-04-30    81  Green        sentiment 10/15
-Bluefin Hospitality              28,000  2027-02-28    82  Green        breadth 4/10, relationship 8/15
-Riverbend Health                186,000  2027-03-31    92  Green        sentiment 10/15
-Meridian Biotech                210,000  2027-08-31    93  Green        
-Kestrel Aerospace Supply        104,000  2027-03-01    93  Green        
+Copperleaf Retail Group      Implementation     72,000  2027-06-30   35*  Red    YES   schedule 0/25, milestones 0/20
+Halcyon Logistics            Adoption          142,000  2027-01-31   36   Red    YES   trend 0/20, relationship 0/15
+Willow & Finch Legal         Adoption           36,000  2027-04-30   42   Red    YES   relationship 0/15, sentiment 5/15
+Juniper Ridge Credit Union   Adoption           96,000  2027-02-15   54   Red    YES   support 0/15, sentiment 0/15
+Saltwater Media              Adoption           64,000  2027-01-15   56   Yellow YES   adoption 10/25, trend 8/20
+Larkspur University          Adoption          124,000  2027-05-31   60   Yellow       trend 0/20, adoption 10/25
+Granite Peak Energy          Adoption          158,000  2027-09-30   78   Green        sentiment 10/15
+Tallgrass Manufacturing      Adoption           88,000  2027-04-30   81   Green        sentiment 10/15
+Bluefin Hospitality          Adoption           28,000  2027-02-28   82   Green        breadth 4/10, relationship 8/15
+Lumen Ridge Insurance        Implementation    168,000  2027-09-30   84*  Green        scope 7/15, engagement 12/20
+Sable Creek Dental Partners  Onboarding         58,000  2027-11-30   90*  Green        scope 8/15
+Riverbend Health             Adoption          186,000  2027-03-31   92   Green        sentiment 10/15
+Meridian Biotech             Adoption          210,000  2027-08-31   93   Green        
+Kestrel Aerospace Supply     Adoption          104,000  2027-03-01   93   Green        
+
+* Launch Health: account not live yet, scored on schedule, milestones, blockers, engagement and scope.
 
