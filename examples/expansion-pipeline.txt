@@ -1,0 +1,26 @@
+
+Expansion pipeline as of 2026-12-08  (Orbitly (fictional), synthetic data, fictional price book)
+
+Account                      Gate      Score Health   New ARR   In CRM  Signals / why
+------------------------------------------------------------------------------------------------------------------------
+Kestrel Aerospace Supply     Ready        68     93    26,700        0  Seat pressure; Plan ceiling
+Meridian Biotech             Ready        65     93         0   30,000  Seat pressure (OPP-905); New team (OPP-905)
+Tallgrass Manufacturing      Ready        61     81    58,630        0  Module cross-sell; Module cross-sell; New team
+Bluefin Hospitality          Ready        46     82     2,800        0  Seat pressure
+Riverbend Health             Nurture      68     92         0   48,000  Real signals, but fix first: Close T-5101 (open P2, 
+Granite Peak Energy          Nurture      45     78    48,300        0  Real signals, but fix first: Re-engage executive spo
+Larkspur University          Nurture      38     60         0        0  Real signals, but fix first: Redeploy unused seats b
+Saltwater Media              Not now      18     56         0        0  Account is Yellow and at risk: run the save play, no
+Willow & Finch Legal         Not now      13     42         0        0  Account is Red and at risk: run the save play, not a
+Juniper Ridge Credit Union   Not now      10     54         0        0  Account is Red and at risk: run the save play, not a
+Halcyon Logistics            Not now       2     36         0        0  Account is Red and at risk: run the save play, not a
+
+New ARR not in CRM: $88,130 ready, $48,300 after a fix. Already in CRM opportunities: $78,000.
+
+Contraction risks:
+  Larkspur University          Unused seats: 172 of 300 seats active (57%); 128 unused
+  Saltwater Media              Downgrade requested: OPP-906 FY27 renewal (downgrade requested) (Negotiation)
+  Willow & Finch Legal         Value doubt: "Fine for reports. Not sure we use enough of it to justify the cost."
+  Halcyon Logistics            Unused seats: 97 of 180 seats active (54%); 83 unused
+  Halcyon Logistics            Value doubt: "We went back to spreadsheets for lane planning, it was faster."
+

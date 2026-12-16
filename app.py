@@ -2,11 +2,12 @@
 
     streamlit run app.py
 
-Three views over the same synthetic book of business:
+Four views over the same synthetic book of business:
   * Ask Copilot  - chat with the agent (Claude, Gemini or ChatGPT/OpenAI); see which tools it called
   * Portfolio    - ARR, risk, renewals and the rules-based health table, with lifecycle stage
+  * Growth       - expansion pipeline (signals, gate, sizing) and the advocate bench (who to ask for what)
   * Account      - one account in depth, with a one-click QBR prep (or, before go-live, its launch plan)
-The Portfolio and Account views need no API key.
+The Portfolio, Growth and Account views need no API key.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ import streamlit as st
 
 from csm_copilot.agent import make_copilot
 from csm_copilot.data import load_book
+from csm_copilot.growth import advocacy_bench, advocacy_profile, expansion_pipeline, score_expansion
 from csm_copilot.health import PRE_LIVE_STAGES, score_account, score_portfolio
 from csm_copilot.settings import apply_saved_keys, load_keys, mask, remove_key, save_key
 
@@ -34,6 +36,7 @@ REQUEST_TIMEOUT_S = 180  # a stuck API call fails with a clear message instead o
 # Status palette (reserved for health tiers; always shown with a text label too)
 TIER_COLORS = {"Green": "#0aac23", "Yellow": "#fbb315", "Red": "#dc3c3d"}
 TIER_ICON = {"Green": "🟢", "Yellow": "🟡", "Red": "🔴"}
+GATE_ICON = {"Ready": "🟢", "Nurture": "🟡", "No signal": "⚪", "Not now": "🔴", "Not live": "⚪"}
 SERIES_BLUE = "#257de0"
 MUTED = "#9c9c9c"
 FEATURE_LABELS = {"dashboards": "Dashboards", "workflow_automation": "Workflow automation",
@@ -53,6 +56,8 @@ SUGGESTED = [
     "Draft an exec update email to Owen Pratt at Juniper Ridge about the sync fixes.",
     "Which launches are at risk, and what should I do this week?",
     "Prep me for the Sable Creek Dental kickoff on Dec 15.",
+    "Draft an AE business case for Meridian Biotech",
+    "Who can I ask for a reference this quarter?",
 ]
 
 
@@ -258,6 +263,27 @@ KPI_COLUMNS = {
 }
 
 
+GROWTH_COLUMNS = {
+    "ARR": st.column_config.NumberColumn(format="dollar"),
+    "New ARR (est.)": st.column_config.NumberColumn(format="dollar"),
+    "In CRM": st.column_config.NumberColumn(format="dollar"),
+    "Health": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d"),
+    "Readiness": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d"),
+    "Signals": st.column_config.TextColumn(width="large"),
+    "Next step": st.column_config.TextColumn(width="large"),
+    "Guardrail": st.column_config.TextColumn(width="large"),
+}
+
+
+def expansion_frame(rows: list[dict]) -> pd.DataFrame:
+    return pd.DataFrame([{
+        "Account": r["name"], "Gate": f"{GATE_ICON[r['gate']]} {r['gate']}", "Readiness": r["score"] or 0,
+        "Health": r["health"], "ARR": r["arr"], "New ARR (est.)": r["est_new_arr"], "In CRM": r["crm_arr"],
+        "Signals": "; ".join(f"{s['type']}: {s['motion']}" + (f" ({s['in_crm']})" if s["in_crm"] else "") for s in r["signals"]),
+        "Next step": r["gate_reason"],
+    } for r in rows])
+
+
 @st.dialog("Details", width="large")
 def show_kpi_details(kind: str, scored: list[dict], renewing: list[dict]) -> None:
     total_arr = sum(a["arr"] for a in book.accounts)
@@ -294,6 +320,16 @@ def show_kpi_details(kind: str, scored: list[dict], renewing: list[dict]) -> Non
                 for d in s["positive_drivers"]:
                     st.markdown(f":green[:material/check_circle:] {d}")
         return
+    elif kind == "expansion":
+        pipe = [r for r in expansion_pipeline(book) if r["gate"] in {"Ready", "Nurture"}]
+        new = sum(r["est_new_arr"] for r in pipe)
+        crm = sum(r["crm_arr"] for r in pipe)
+        st.subheader(f"Expansion pipeline · {money(new)} new, {money(crm)} in CRM")
+        st.caption("Ready and Nurture accounts. New = signals no CRM opportunity covers yet; estimates from a fictional "
+                   "price book. Nurture accounts need a fix before anyone sells.")
+        df = expansion_frame(pipe)
+        st.dataframe(df, hide_index=True, width="stretch", column_config=GROWTH_COLUMNS)
+        return
     else:
         arr = sum(s["arr"] for s in renewing)
         st.subheader(f"Renewing in the next 90 days · {money(arr)} across {len(renewing)} accounts")
@@ -305,8 +341,9 @@ def show_kpi_details(kind: str, scored: list[dict], renewing: list[dict]) -> Non
 
 
 # --------------------------------------------------------------------------- tabs
-tab_ask, tab_portfolio, tab_account = st.tabs([
-    ":material/chat: Ask Copilot", ":material/monitoring: Portfolio", ":material/apartment: Account",
+tab_ask, tab_portfolio, tab_growth, tab_account = st.tabs([
+    ":material/chat: Ask Copilot", ":material/monitoring: Portfolio", ":material/trending_up: Growth",
+    ":material/apartment: Account",
 ])
 
 # ---- Ask Copilot -----------------------------------------------------------
@@ -322,7 +359,7 @@ with tab_ask:
             st.session_state["pending"] = picked
     render_chat()
     if not ready():
-        st.info(f"Add a {key_name} API key in the sidebar to chat. The Portfolio and Account tabs work without one.", icon=":material/key:")
+        st.info(f"Add a {key_name} API key in the sidebar to chat. The Portfolio, Growth and Account tabs work without one.", icon=":material/key:")
 
 question = st.chat_input("Ask about an account or your portfolio...", disabled=not ready())
 pending = question or st.session_state.pop("pending", None)
@@ -346,7 +383,10 @@ with tab_portfolio:
         ("acct_risk", "Accounts at risk", len(risky), f"of {len(book.accounts)}", f"See why {len(risky)} are at risk"),
         ("renewing", "Renewing in 90 days", money(sum(s["arr"] for s in renewing)), f"{len(renewing)} accounts", "See the renewals"),
     ]
-    for col, (kind, label, value, delta, cta) in zip(st.columns(4), cards):
+    pipe = [r for r in expansion_pipeline(book) if r["gate"] in {"Ready", "Nurture"}]
+    cards.append(("expansion", "Expansion pipeline", money(sum(r["est_new_arr"] for r in pipe)),
+                  f"new · {money(sum(r['crm_arr'] for r in pipe))} in CRM", "See the signals"))
+    for col, (kind, label, value, delta, cta) in zip(st.columns(len(cards)), cards):
         with col.container(border=True):
             st.metric(label, value, delta, delta_color="off", delta_arrow="off")
             if st.button(cta, key=f"kpi_{kind}", type="tertiary", icon=":material/open_in_full:"):
@@ -398,6 +438,48 @@ with tab_portfolio:
     labels = bars.mark_text(align="left", dx=6).encode(
         text=alt.Text("ARR:Q", format="$,.0f"), color=alt.value("#666666"))
     st.altair_chart(bars + labels, width="stretch")
+
+# ---- Growth ----------------------------------------------------------------
+with tab_growth:
+    st.caption("Fix before you sell, and never ask an unhappy customer for a favor. Signals, gates and guardrails are "
+               "rules computed from the data; Copilot writes the business case and the asks.")
+    g_exp, g_adv = st.tabs(["Expansion pipeline", "Advocate bench"])
+    with g_exp:
+        pipe_all = [r for r in expansion_pipeline(book) if r["gate"] != "Not live"]
+        e1, e2, e3 = st.columns(3)
+        e1.metric("Ready now (new ARR, est.)", money(sum(r["est_new_arr"] for r in pipe_all if r["gate"] == "Ready")),
+                  f"{sum(r['gate'] == 'Ready' for r in pipe_all)} accounts", delta_color="off", delta_arrow="off", border=True)
+        e2.metric("After a fix (new ARR, est.)", money(sum(r["est_new_arr"] for r in pipe_all if r["gate"] == "Nurture")),
+                  f"{sum(r['gate'] == 'Nurture' for r in pipe_all)} accounts", delta_color="off", delta_arrow="off", border=True)
+        e3.metric("Already in CRM", money(sum(r["crm_arr"] for r in pipe_all)), "open expansion opportunities",
+                  delta_color="off", delta_arrow="off", border=True)
+        gates = st.pills("Gate", ["Ready", "Nurture", "Not now"], selection_mode="multi", default=["Ready", "Nurture"], key="gate_filter")
+        shown = [r for r in pipe_all if not gates or r["gate"] in gates]
+        st.dataframe(expansion_frame(shown), hide_index=True, width="stretch", column_config=GROWTH_COLUMNS)
+        st.caption("Expansion Readiness = signals 40 + relationship 25 + timing 20 − friction up to 15. "
+                   "Gate: Not now if at risk, Red or the renewal is at risk; Nurture if something must be fixed first; "
+                   "Ready otherwise. Sizes use a fictional price book.")
+        shrink = [(r["name"], c) for r in pipe_all for c in r["contraction"]]
+        if shrink:
+            st.markdown("**Contraction risks**")
+            for name, c in shrink:
+                st.markdown(f":orange[:material/trending_down:] **{name}** · {c['type']}: {c['detail']}")
+    with g_adv:
+        bench = advocacy_bench(book)
+        rows = []
+        for r in bench:
+            best = r["best"]
+            reason = r["excluded_because"] or [next((p["not_eligible_because"][0] for p in r["contacts"] if p["not_eligible_because"]), "")]
+            rows.append({
+                "Account": r["name"], "Health": r["health"],
+                "Best ask": best["ask"] if best else ("Not now" if r["excluded_because"] else "Nurture"),
+                "Contact": best["contact"] if best else "", "Readiness": best["readiness"] if best else 0,
+                "Logo rights": r["logo_rights"],
+                "Guardrail": "; ".join(r["guardrails"]) if best else reason[0],
+            })
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config=GROWTH_COLUMNS)
+        st.caption("Review < Reference call < Case study, each with a higher bar. Never put forward: at risk or Red, open P1, "
+                   "renewal at risk or in negotiation, not live, opted out, or asked in the last 90 days.")
 
 # ---- Account ---------------------------------------------------------------
 with tab_account:
@@ -454,6 +536,34 @@ with tab_account:
                  hide_index=True, width="stretch",
                  column_config={"Score": st.column_config.ProgressColumn("Share of max", min_value=0, max_value=100, format="%.0f%%")})
 
+    if not pre_live:
+        exp = score_expansion(book, aid)
+        adv = advocacy_profile(book, aid)
+        st.markdown("**Growth and advocacy**")
+        g_l, g_r = st.columns(2)
+        with g_l:
+            st.markdown(f"Expansion: {GATE_ICON[exp['gate']]} **{exp['gate']}** · readiness {exp['score']}/100  \n"
+                        f"{exp['gate_reason']}")
+            for sg in exp["signals"]:
+                crm = f" · in CRM {sg['in_crm']}" if sg["in_crm"] else ""
+                st.markdown(f":blue[:material/trending_up:] **{sg['type']}:** {sg['detail']}  \n"
+                            f"{sg['motion']} · ~{money(sg['est_arr'])}{crm}")
+            for c in exp["contraction"]:
+                st.markdown(f":orange[:material/trending_down:] **{c['type']}:** {c['detail']}")
+        with g_r:
+            if adv["best"]:
+                st.markdown(f"Advocacy: **{adv['best']['ask']}** with {adv['best']['contact']} · readiness {adv['best']['readiness']}/100")
+            elif adv["excluded_because"]:
+                st.markdown("Advocacy: **Not now** · " + "; ".join(adv["excluded_because"]))
+            else:
+                st.markdown("Advocacy: **Nurture** · no contact clears the bar yet")
+            for g in adv["guardrails"]:
+                st.markdown(f":orange[:material/shield:] {g}")
+        if st.button("Draft the AE business case with Copilot", icon=":material/auto_awesome:", disabled=not ready() or not exp["signals"]):
+            st.session_state["pending"] = f"Draft an AE business case for {acct['name']}"
+            st.toast("Working on it in the Ask Copilot tab", icon=":material/auto_awesome:")
+            st.rerun()
+
     if pre_live:
         lc = s["launch"]
         st.markdown("**Launch plan**")
@@ -501,7 +611,9 @@ with tab_account:
     t1, t2, t3, t4 = st.tabs(["Stakeholders", "Support tickets", "Customer feedback", "Activity notes"])
     with t1:
         contacts_df = pd.DataFrame(book.for_account(book.contacts, aid)).drop(columns=["account_id", "contact_id"])
-        contacts_df.columns = ["Name", "Title", "Sentiment", "Role", "Status", "Last touch"]
+        contacts_df = contacts_df.rename(columns={
+            "name": "Name", "title": "Title", "sentiment": "Sentiment", "role": "Role", "status": "Status",
+            "last_touch": "Last touch", "advocate": "Advocate"})
         st.dataframe(contacts_df, hide_index=True, width="stretch")
     with t2:
         tickets = sorted(book.for_account(book.tickets, aid), key=lambda t: t["opened"], reverse=True)

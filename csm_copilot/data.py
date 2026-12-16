@@ -44,6 +44,11 @@ class BookOfBusiness:
     lifecycle: list[dict] = field(default_factory=list)
     milestones: list[dict] = field(default_factory=list)
     sales_handoff: dict = field(default_factory=dict)
+    # Expansion and advocacy add-on. Optional, like the lifecycle files.
+    price_book: dict = field(default_factory=dict)
+    entitlements: list[dict] = field(default_factory=list)
+    whitespace: list[dict] = field(default_factory=list)
+    advocacy: list[dict] = field(default_factory=list)
     _by_id: dict = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
@@ -97,4 +102,8 @@ def load_book(data_dir: str | None = None) -> BookOfBusiness:
         lifecycle=optional_csv("lifecycle.csv"),
         milestones=optional_csv("milestones.csv"),
         sales_handoff=json.loads((d / "sales_handoff.json").read_text()) if (d / "sales_handoff.json").exists() else {},
+        price_book=json.loads((d / "price_book.json").read_text()) if (d / "price_book.json").exists() else {},
+        entitlements=optional_csv("entitlements.csv"),
+        whitespace=optional_csv("whitespace.csv"),
+        advocacy=optional_csv("advocacy.csv"),
     )

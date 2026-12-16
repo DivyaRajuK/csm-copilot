@@ -1,15 +1,15 @@
-account_id,name,industry,segment,arr,seats,plan,start,renewal,csm,region,hq
-ACC-001,Riverbend Health,Healthcare (regional hospital network),Enterprise,186000,250,Enterprise,2024-04-01,2027-03-31,You,US-Central,"Riverbend (fictional), US"
-ACC-002,Halcyon Logistics,Logistics & freight,Enterprise,142000,180,Enterprise,2023-02-01,2027-01-31,You,US-East,"Fictional, US"
-ACC-003,Juniper Ridge Credit Union,Financial services,Mid-Market,96000,120,Growth,2024-08-15,2027-02-15,You,US-West,"Fictional, US"
-ACC-004,Copperleaf Retail Group,Retail,Mid-Market,72000,150,Growth,2026-07-01,2027-06-30,You,US-South,"Fictional, US"
-ACC-005,Meridian Biotech,Life sciences,Enterprise,210000,220,Enterprise,2023-09-01,2027-08-31,You,US-East,"Fictional, US"
-ACC-006,Saltwater Media,Media & publishing,Mid-Market,64000,90,Growth,2024-01-15,2027-01-15,You,US-West,"Fictional, US"
-ACC-007,Tallgrass Manufacturing,Manufacturing,Mid-Market,88000,110,Growth,2023-11-01,2027-04-30,You,US-Central,"Fictional, US"
-ACC-008,Larkspur University,Higher education,Enterprise,124000,300,Enterprise,2024-06-01,2027-05-31,You,US-East,"Fictional, US"
-ACC-009,Bluefin Hospitality,Hospitality,SMB,28000,40,Starter,2025-03-01,2027-02-28,You,US-South,"Fictional, US"
-ACC-010,Granite Peak Energy,Energy & utilities,Enterprise,158000,200,Enterprise,2024-10-01,2027-09-30,You,US-West,"Fictional, US"
-ACC-011,Willow & Finch Legal,Legal services,SMB,36000,45,Starter,2025-05-01,2027-04-30,You,US-East,"Fictional, US"
-ACC-012,Kestrel Aerospace Supply,Aerospace supply chain,Mid-Market,104000,130,Growth,2024-03-01,2027-03-01,You,US-West,"Fictional, US"
-ACC-013,Sable Creek Dental Partners,Healthcare (dental service organization),Mid-Market,58000,90,Growth,2026-12-01,2027-11-30,You,US-Central,"Fictional, US"
-ACC-014,Lumen Ridge Insurance,Insurance (property & casualty),Enterprise,168000,220,Enterprise,2026-10-01,2027-09-30,You,US-East,"Fictional, US"
+account_id,name,industry,segment,arr,seats,plan,start,renewal,csm,region,hq,logo_rights
+ACC-001,Riverbend Health,Healthcare (regional hospital network),Enterprise,186000,250,Enterprise,2024-04-01,2027-03-31,You,US-Central,"Riverbend (fictional), US",Yes
+ACC-002,Halcyon Logistics,Logistics & freight,Enterprise,142000,180,Enterprise,2023-02-01,2027-01-31,You,US-East,"Fictional, US",Ask legal
+ACC-003,Juniper Ridge Credit Union,Financial services,Mid-Market,96000,120,Growth,2024-08-15,2027-02-15,You,US-West,"Fictional, US",No
+ACC-004,Copperleaf Retail Group,Retail,Mid-Market,72000,150,Growth,2026-07-01,2027-06-30,You,US-South,"Fictional, US",Ask legal
+ACC-005,Meridian Biotech,Life sciences,Enterprise,210000,220,Enterprise,2023-09-01,2027-08-31,You,US-East,"Fictional, US",Yes
+ACC-006,Saltwater Media,Media & publishing,Mid-Market,64000,90,Growth,2024-01-15,2027-01-15,You,US-West,"Fictional, US",Ask legal
+ACC-007,Tallgrass Manufacturing,Manufacturing,Mid-Market,88000,110,Growth,2023-11-01,2027-04-30,You,US-Central,"Fictional, US",No
+ACC-008,Larkspur University,Higher education,Enterprise,124000,300,Enterprise,2024-06-01,2027-05-31,You,US-East,"Fictional, US",Yes
+ACC-009,Bluefin Hospitality,Hospitality,SMB,28000,40,Starter,2025-03-01,2027-02-28,You,US-South,"Fictional, US",Yes
+ACC-010,Granite Peak Energy,Energy & utilities,Enterprise,158000,200,Enterprise,2024-10-01,2027-09-30,You,US-West,"Fictional, US",Ask legal
+ACC-011,Willow & Finch Legal,Legal services,SMB,36000,45,Starter,2025-05-01,2027-04-30,You,US-East,"Fictional, US",Ask legal
+ACC-012,Kestrel Aerospace Supply,Aerospace supply chain,Mid-Market,104000,130,Growth,2024-03-01,2027-03-01,You,US-West,"Fictional, US",Ask legal
+ACC-013,Sable Creek Dental Partners,Healthcare (dental service organization),Mid-Market,58000,90,Growth,2026-12-01,2027-11-30,You,US-Central,"Fictional, US",Ask legal
+ACC-014,Lumen Ridge Insurance,Insurance (property & casualty),Enterprise,168000,220,Enterprise,2026-10-01,2027-09-30,You,US-East,"Fictional, US",Ask legal

@@ -39,6 +39,9 @@ def test_every_tool_runs():
         "get_support_tickets": {"account": "Juniper", "status": "open"}, "get_customer_feedback": {"account": "Halcyon"},
         "get_stakeholder_map": {"account": "Halcyon"}, "get_activity_notes": {"account": "Saltwater", "limit": 2},
         "get_sales_handoff": {"account": "Sable Creek"}, "get_launch_plan": {"account": "Copperleaf"}, "get_launch_risk": {},
+        "get_expansion_signals": {"account": "Meridian"}, "get_expansion_pipeline": {},
+        "get_advocacy_profile": {"account": "Kestrel"},
+        "get_advocacy_candidates": {"ask_type": "Reference call", "industry": "healthcare", "topic": "integrations"},
     }
     assert set(calls) == {t["name"] for t in TOOL_DEFINITIONS}
     for name, args in calls.items():

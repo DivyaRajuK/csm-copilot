@@ -16,6 +16,8 @@ something real to reason about:
   * Lumen Ridge Insurance - (implementation) on schedule, but the exec sponsor has gone quiet and
                             the goals agreed at kickoff differ from what sales sold
   * Meridian Biotech      - strong adoption, new team asking for access
+  * Kestrel Aerospace     - outgrowing its Growth plan; a quantified win that makes a case study
+  * Larkspur University   - 40% of seats unused: redeploy before anyone sells more
 
 Run:  python scripts/generate_data.py
 """
@@ -282,6 +284,8 @@ NOTES = [
     ("ACC-010", "2026-09-10", "QBR", "You", "Victor happy with grid dashboards. Has not attended last two check-ins; Kim Le is the day-to-day voice now."),
     ("ACC-011", "2026-08-12", "Call", "You", "Patrick asked what else the firm could use Orbitly for. Sent matter-profitability template. No reply since."),
     ("ACC-012", "2026-11-10", "Call", "You", "Aisha shared PO exception metrics: handling time down 52%. Open to being a reference customer."),
+    ("ACC-010", "2026-12-01", "Call", "You", "Kim Le says Granite Peak closed its acquisition of Northfork Water (a small municipal water utility, ~45 analysts and operators). Kim wants Northfork on Orbitly grid dashboards next year and asked about better alerting. Victor still hasn't joined a check-in since September."),
+    ("ACC-007", "2026-11-19", "Call", "You", "Erin says the second plant in Cedar Falls opens in Q2 2027 with about 60 shift supervisors and operators. Rob wants the same floor-tablet setup there. Budget for new tooling opens with FY27."),
 ]
 
 SUCCESS_PLANS = {
@@ -330,6 +334,82 @@ OPPORTUNITIES = [
     ("OPP-907", "ACC-009", "Renewal", "FY27 renewal", 28_000, "Verbal commit", "2027-02-28"),
     ("OPP-908", "ACC-012", "Renewal", "FY27 renewal", 104_000, "Commit", "2027-03-01"),
 ]
+
+
+# --------------------------------------------------------------------------
+# Expansion and advocacy add-on.
+# A fictional price book, who owns which add-on module, business units per
+# account (the whitespace map), the log of past advocacy asks, and two
+# per-record flags: contact willingness to advocate and logo rights.
+# --------------------------------------------------------------------------
+PRICE_BOOK = {
+    "currency": "USD",
+    "note": "Fictional Orbitly list prices for the demo. Per seat or per user, per year.",
+    "plans": {
+        "Starter": {"list_per_seat": 700, "limits": {"workflow_automation_users": 10, "ai_insights_users": 10},
+                    "next_plan": "Growth"},
+        "Growth": {"list_per_seat": 800, "limits": {"workflow_automation_users": 75, "ai_insights_users": 50},
+                   "next_plan": "Enterprise"},
+        "Enterprise": {"list_per_seat": 950, "limits": {}, "next_plan": None},
+    },
+    "modules": {
+        "Workflow Automation Pro": {"per_user": 300, "feature": "workflow_automation",
+                                    "keywords": ["workflow automation pro", "automate "]},
+        "AI Insights Plus": {"per_user": 250, "feature": "ai_insights",
+                             "keywords": ["alerting", "predictive", "ai insights for"]},
+        "Frontline Mobile": {"per_user": 120, "feature": "mobile",
+                             "keywords": ["floor tablet", "frontline"]},
+    },
+}
+
+ENTITLEMENTS = [
+    # (account, module, licensed_users)
+    ("ACC-001", "Frontline Mobile", 80),
+    ("ACC-002", "Workflow Automation Pro", 40),
+    ("ACC-003", "AI Insights Plus", 20),
+    ("ACC-005", "Workflow Automation Pro", 140),
+    ("ACC-005", "AI Insights Plus", 130),
+    ("ACC-008", "Frontline Mobile", 100),
+    ("ACC-009", "Frontline Mobile", 30),
+    ("ACC-010", "Workflow Automation Pro", 80),
+    ("ACC-012", "AI Insights Plus", 40),
+]
+
+WHITESPACE = [
+    # (account, business_unit, est_users, status, contact_id, source, opportunity_id)
+    ("ACC-001", "Clinical operations (3 hospitals)", 210, "Using", "C-101", "", ""),
+    ("ACC-001", "Revenue cycle", 40, "Interested", "C-102", "note 2026-11-25", "OPP-901"),
+    ("ACC-005", "Lab operations", 200, "Using", "C-502", "", ""),
+    ("ACC-005", "Quality", 35, "Piloting", "C-503", "note 2026-11-20", "OPP-905"),
+    ("ACC-007", "Plant 1 floor operations", 90, "Using", "C-702", "", ""),
+    ("ACC-007", "Plant 2 (Cedar Falls)", 60, "Interested", "C-701", "note 2026-11-19", ""),
+    ("ACC-008", "Institutional research", 170, "Using", "C-802", "", ""),
+    ("ACC-008", "Admissions", 40, "Interested", "C-801", "note 2026-11-30", ""),
+    ("ACC-010", "Grid analytics", 160, "Using", "C-1002", "", ""),
+    ("ACC-010", "Northfork Water (acquired)", 45, "Interested", "C-1002", "note 2026-12-01", ""),
+    ("ACC-012", "Procurement", 110, "Using", "C-1201", "", ""),
+    ("ACC-012", "Logistics", 25, "Not using", "", "", ""),
+]
+
+ADVOCACY = [
+    # (ask_id, account, contact, ask_type, date, outcome, notes)
+    ("ADV-01", "ACC-003", "C-303", "Review", "2025-11-10", "Completed", "Peer review site, 5 stars"),
+    ("ADV-02", "ACC-005", "C-501", "Review", "2026-03-12", "Completed", "Peer review site, 5 stars"),
+    ("ADV-03", "ACC-001", "C-101", "Reference call", "2026-05-14", "Completed", "Regional health system prospect, dashboards"),
+    ("ADV-04", "ACC-005", "C-502", "Reference call", "2026-06-05", "Completed", "Pharma prospect, lab operations"),
+    ("ADV-05", "ACC-012", "C-1201", "Reference call", "2026-08-20", "Completed", "Aerospace prospect, workflow automation"),
+    ("ADV-06", "ACC-007", "C-701", "Case study", "2026-11-02", "Declined", "Not until the second plant is live"),
+]
+
+ADVOCATE = {  # contact -> Willing / Opted out; everyone else is "Not asked"
+    "C-101": "Willing", "C-501": "Willing", "C-502": "Willing", "C-1201": "Willing",
+    "C-103": "Opted out", "C-1001": "Opted out",
+}
+
+LOGO_RIGHTS = {  # account -> Yes / No / Ask legal; default "Ask legal"
+    "ACC-001": "Yes", "ACC-005": "Yes", "ACC-009": "Yes", "ACC-008": "Yes",
+    "ACC-007": "No", "ACC-003": "No",
+}
 
 
 # --------------------------------------------------------------------------
@@ -510,14 +590,15 @@ def main() -> None:
     DATA_DIR.mkdir(exist_ok=True)
 
     acct_fields = ["account_id", "name", "industry", "segment", "arr", "seats", "plan", "start", "renewal", "csm", "region", "hq"]
-    write_csv(DATA_DIR / "accounts.csv", acct_fields, [{k: a[k] for k in acct_fields} for a in ACCOUNTS])
+    write_csv(DATA_DIR / "accounts.csv", acct_fields + ["logo_rights"],
+              [{**{k: a[k] for k in acct_fields}, "logo_rights": LOGO_RIGHTS.get(a["account_id"], "Ask legal")} for a in ACCOUNTS])
 
     usage = build_usage(rng)
     write_csv(DATA_DIR / "usage_monthly.csv", list(usage[0].keys()), usage)
 
     write_csv(DATA_DIR / "contacts.csv",
-              ["contact_id", "account_id", "name", "title", "sentiment", "role", "status", "last_touch"],
-              [tuple("" if v is None else v for v in c) for c in CONTACTS])
+              ["contact_id", "account_id", "name", "title", "sentiment", "role", "status", "last_touch", "advocate"],
+              [tuple("" if v is None else v for v in c) + (ADVOCATE.get(c[0], "Not asked"),) for c in CONTACTS])
 
     tickets = STORY_TICKETS + build_generic_tickets(rng)
     write_csv(DATA_DIR / "support_tickets.csv",
@@ -541,6 +622,13 @@ def main() -> None:
                "completed", "status", "depends_on", "blocker", "blocked_since", "is_first_value"],
               [tuple("" if v is None else v for v in r) for r in MILESTONES])
     (DATA_DIR / "sales_handoff.json").write_text(json.dumps(SALES_HANDOFF, indent=2) + "\n")
+
+    (DATA_DIR / "price_book.json").write_text(json.dumps(PRICE_BOOK, indent=2) + "\n")
+    write_csv(DATA_DIR / "entitlements.csv", ["account_id", "module", "licensed_users"], ENTITLEMENTS)
+    write_csv(DATA_DIR / "whitespace.csv",
+              ["account_id", "business_unit", "est_users", "status", "contact_id", "source", "opportunity_id"], WHITESPACE)
+    write_csv(DATA_DIR / "advocacy.csv",
+              ["ask_id", "account_id", "contact_id", "ask_type", "date", "outcome", "notes"], ADVOCACY)
 
     meetings = [{"account_id": a["account_id"], **a["next_meeting"]} for a in ACCOUNTS if a["next_meeting"]]
     (DATA_DIR / "success_plans.json").write_text(json.dumps(SUCCESS_PLANS, indent=2) + "\n")

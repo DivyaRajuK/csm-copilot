@@ -16,6 +16,7 @@ from datetime import date, timedelta
 from typing import Any, Callable
 
 from .data import BookOfBusiness, load_book
+from .growth import advocacy_candidates, advocacy_profile, expansion_pipeline, score_expansion
 from .health import PRE_LIVE_STAGES, launch_dates, score_account, score_launches, score_portfolio
 
 ACCOUNT_PARAM = {
@@ -30,7 +31,8 @@ TOOL_DEFINITIONS: list[dict] = [
             "Everything about ONE account in a single call: the snapshot (contract, lifecycle stage, health score and "
             "drivers, flags, success plan, opportunities, upcoming meetings), 6 months of usage, all support tickets, "
             "NPS feedback, the stakeholder map, the 10 most recent activity notes, and for accounts not yet live the "
-            "launch plan and sales handoff. Use this first for any single-account ask (QBR prep, save plan, kickoff "
+            "launch plan and sales handoff; for live accounts a short growth summary (expansion gate and signals, advocacy "
+            "eligibility and guardrails). Use this first for any single-account ask (QBR prep, save plan, kickoff "
             "prep, escalation, email draft) instead of calling the individual tools one by one."
         ),
         "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
@@ -155,6 +157,58 @@ TOOL_DEFINITIONS: list[dict] = [
             "go-live and ARR in launch. Use for 'which launches are at risk?'."
         ),
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    # --- Growth add-on: expansion and advocacy ------------------------------------
+    {
+        "name": "get_expansion_signals",
+        "description": (
+            "Expansion view for ONE account: Expansion Readiness score and gate (Ready, Nurture, Not now, No signal, "
+            "Not live) with the reason and what must be fixed first; each growth signal (seat pressure, plan ceiling, "
+            "module cross-sell, new team) with evidence, suggested motion, estimated ARR and its sizing math from the "
+            "fictional price book, and whether an open CRM opportunity already covers it; contraction risks (unused "
+            "seats, value doubt, downgrade); and the buyers and champions. Use for AE business cases, the growth part "
+            "of QBR prep, and 'is this account ready for an upsell?'. Cite as [expansion: Seat pressure]."
+        ),
+        "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
+    },
+    {
+        "name": "get_expansion_pipeline",
+        "description": (
+            "Whole-book expansion pipeline: every account ranked by gate then Expansion Readiness, with top signals, "
+            "estimated new ARR not yet in CRM, ARR already in CRM opportunities, and contraction risks. Use for "
+            "'where is my next ARR?' or pipeline reviews with sales."
+        ),
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "get_advocacy_profile",
+        "description": (
+            "Advocacy view for ONE account: whether it can be asked at all (hard excludes: at risk or Red, open P1, "
+            "renewal at risk or in negotiation, not live), each contact's Advocacy Readiness and which asks they "
+            "qualify for (Review, Reference call, Case study), promoter quotes, quantified proof points, past asks "
+            "and fatigue, logo rights, topics to steer away from, and other guardrails. Use before drafting any "
+            "reference, review or case study ask."
+        ),
+        "input_schema": {"type": "object", "properties": {"account": ACCOUNT_PARAM}, "required": ["account"], "additionalProperties": False},
+    },
+    {
+        "name": "get_advocacy_candidates",
+        "description": (
+            "Ranked advocates across the whole book for an ask type. Give a prospect's industry, segment and the topic "
+            "they care about to use it as a reference matcher: peer fit raises the rank, and accounts where that topic "
+            "is a sore spot (open ticket, detractor) are held back with the reason. Also lists accounts excluded and why."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "ask_type": {"type": "string", "enum": ["any", "Review", "Reference call", "Case study"],
+                             "description": "Which ask. Default any."},
+                "industry": {"type": "string", "description": "Prospect's industry, e.g. 'healthcare' or 'manufacturing'."},
+                "segment": {"type": "string", "enum": ["Enterprise", "Mid-Market", "SMB"]},
+                "topic": {"type": "string", "description": "What the prospect cares about, e.g. 'workflow automation' or 'integrations'."},
+            },
+            "additionalProperties": False,
+        },
     },
 ]
 
@@ -363,6 +417,54 @@ def get_launch_risk(book: BookOfBusiness) -> dict:
     }
 
 
+def _compact_expansion(e: dict) -> dict:
+    keep = ("gate", "gate_reason", "score", "est_new_arr", "crm_arr", "contraction")
+    return {**{k: e[k] for k in keep},
+            "signals": [{k: s[k] for k in ("type", "detail", "motion", "est_arr", "in_crm")} for s in e["signals"]]}
+
+
+def get_expansion_signals(book: BookOfBusiness, account: str) -> dict:
+    acct = _account(book, account)
+    return {"as_of": book.meta["as_of"], **score_expansion(book, acct["account_id"]),
+            "price_book_note": book.price_book.get("note")}
+
+
+def get_expansion_pipeline(book: BookOfBusiness) -> dict:
+    rows = expansion_pipeline(book)
+    live = [r for r in rows if r["gate"] != "Not live"]
+    return {
+        "as_of": book.meta["as_of"],
+        "est_new_arr_ready": sum(r["est_new_arr"] for r in live if r["gate"] == "Ready"),
+        "est_new_arr_nurture": sum(r["est_new_arr"] for r in live if r["gate"] == "Nurture"),
+        "arr_in_crm_opportunities": sum(r["crm_arr"] for r in live),
+        "accounts": [{
+            "name": r["name"], "gate": r["gate"], "score": r["score"], "health": r["health"], "tier": r["tier"],
+            "arr": r["arr"], "renewal": r["renewal"], "gate_reason": r["gate_reason"],
+            "est_new_arr": r["est_new_arr"], "crm_arr": r["crm_arr"],
+            "signals": [f"{s['type']}: {s['motion']} (~${s['est_arr']:,}{', in CRM ' + s['in_crm'] if s['in_crm'] else ', new'})" for s in r["signals"]],
+            "contraction": [f"{c['type']}: {c['detail']}" for c in r["contraction"]],
+        } for r in rows],
+        "method": (
+            "Expansion Readiness = signals 40 + relationship 25 + timing 20 - friction up to 15. Gate: Not now if at risk, "
+            "Red, or renewal At risk / in negotiation; Nurture if signals exist but an open P1/P2, a quiet exec sponsor or "
+            "unused seats must be fixed first; Ready otherwise. Sizes use a fictional price book and are estimates."
+        ),
+    }
+
+
+def get_advocacy_profile(book: BookOfBusiness, account: str) -> dict:
+    acct = _account(book, account)
+    return {"as_of": book.meta["as_of"], **advocacy_profile(book, acct["account_id"])}
+
+
+def get_advocacy_candidates(book: BookOfBusiness, ask_type: str = "any", industry: str | None = None,
+                            segment: str | None = None, topic: str | None = None) -> dict:
+    try:
+        return {"as_of": book.meta["as_of"], **advocacy_candidates(book, ask_type, industry, segment, topic)}
+    except ValueError as e:
+        raise ToolError(str(e)) from e
+
+
 def get_account_brief(book: BookOfBusiness, account: str) -> dict:
     acct = _account(book, account)
     ref = acct["account_id"]
@@ -377,6 +479,14 @@ def get_account_brief(book: BookOfBusiness, account: str) -> dict:
     if book.stage(ref) in PRE_LIVE_STAGES:
         brief["launch_plan"] = get_launch_plan(book, ref)
         brief["sales_handoff"] = get_sales_handoff(book, ref)
+    else:
+        adv = advocacy_profile(book, ref)
+        brief["growth"] = {
+            "expansion": _compact_expansion(score_expansion(book, ref)),
+            "advocacy": {"eligible": adv["eligible"], "excluded_because": adv["excluded_because"], "best": adv["best"],
+                         "guardrails": adv["guardrails"]},
+            "more": "Call get_expansion_signals or get_advocacy_profile for sizing math, contacts and proof points.",
+        }
     return brief
 
 
@@ -394,6 +504,10 @@ _HANDLERS: dict[str, Callable[..., dict]] = {
     "get_sales_handoff": get_sales_handoff,
     "get_launch_plan": get_launch_plan,
     "get_launch_risk": get_launch_risk,
+    "get_expansion_signals": get_expansion_signals,
+    "get_expansion_pipeline": get_expansion_pipeline,
+    "get_advocacy_profile": get_advocacy_profile,
+    "get_advocacy_candidates": get_advocacy_candidates,
 }
 
 

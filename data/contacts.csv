@@ -1,34 +1,34 @@
-contact_id,account_id,name,title,sentiment,role,status,last_touch
-C-101,ACC-001,Dana Whitfield,"VP, Clinical Operations",Champion,Executive sponsor,active,2026-11-18
-C-102,ACC-001,Marcus Ellery,"Director, Revenue Cycle",Supporter,Business owner,active,2026-11-25
-C-103,ACC-001,Priya Natarajan,IT Integration Lead,Neutral,Technical owner,active,2026-12-02
-C-104,ACC-001,Gwen Halloway,Chief Financial Officer,Unknown,Economic buyer,new (joined 2026-10),
-C-201,ACC-002,Tom Brennick,"VP, Operations",Champion,Executive sponsor,departed 2026-10-03,2026-09-22
-C-202,ACC-002,Alicia Moreno,Ops Analytics Manager,Supporter,Day-to-day admin,active,2026-11-04
-C-203,ACC-002,Reggie Tan,"Interim VP, Operations",Unknown,Likely decision maker,active (interim),
-C-204,ACC-002,Lena Fischer,Procurement Lead,Neutral,Procurement,active,2026-08-30
-C-301,ACC-003,Owen Pratt,COO,Detractor,Executive sponsor,active,2026-11-30
-C-302,ACC-003,Sasha Kim,Data Engineering Manager,Supporter,Technical owner,active,2026-12-04
-C-303,ACC-003,Ben Adeyemi,Member Experience Director,Champion,Business owner,active,2026-11-12
-C-401,ACC-004,Carla Jimenez,"Director, Store Operations",Supporter,Executive sponsor,active,2026-10-20
-C-402,ACC-004,Hugo Lindqvist,BI Analyst,Neutral,Day-to-day admin,active,2026-11-28
-C-501,ACC-005,Ingrid Solberg,"SVP, R&D Operations",Champion,Executive sponsor,active,2026-11-20
-C-502,ACC-005,Theo Marsh,Lab Systems Manager,Champion,Business owner,active,2026-12-01
-C-503,ACC-005,Nadia Farouk,Head of Quality,Unknown,Prospective new team lead,active,
-C-601,ACC-006,Jules Okafor,Head of Audience Insights,Supporter,Executive sponsor,active,2026-11-14
-C-602,ACC-006,Mia Castellano,Finance Director,Neutral,Economic buyer,active,2026-11-14
-C-701,ACC-007,Rob Delgado,Plant Operations Director,Champion,Executive sponsor,active,2026-10-28
-C-702,ACC-007,Erin Vasquez,Continuous Improvement Lead,Supporter,Day-to-day admin,active,2026-11-19
-C-801,ACC-008,Dr. Helen Osei,"Associate Provost, Analytics",Champion,Executive sponsor,active,2026-10-15
-C-802,ACC-008,Sam Whitaker,Institutional Research Manager,Supporter,Day-to-day admin,active,2026-11-30
-C-901,ACC-009,Rosa Lindgren,General Manager,Champion,Owner,active,2026-11-05
-C-1001,ACC-010,Victor Ames,"Director, Grid Analytics",Supporter,Executive sponsor,active,2026-09-10
-C-1002,ACC-010,Kim Le,Analytics Engineer,Champion,Technical owner,active,2026-11-26
-C-1101,ACC-011,Patrick Finch,Managing Partner,Neutral,Owner,active,2026-08-12
-C-1201,ACC-012,Aisha Rahman,"VP, Supply Chain",Champion,Executive sponsor,active,2026-11-10
-C-1202,ACC-012,Glen Porter,Planning Systems Lead,Supporter,Day-to-day admin,active,2026-12-03
-C-1301,ACC-013,Renee Okafor,Chief Operating Officer,Supporter,Executive sponsor,active,2026-11-18
-C-1302,ACC-013,Marco Delgado,Practice Operations Manager,Champion,Implementation lead,active,2026-12-03
-C-1401,ACC-014,Victor Han,"SVP, Claims",Neutral,Executive sponsor,active,2026-10-06
-C-1402,ACC-014,Nora Castellanos,"Director, Claims Operations",Champion,Implementation lead,active,2026-12-01
-C-1403,ACC-014,Ed Mbeki,IT Integration Manager,Supporter,IT/Security,active,2026-12-01
+contact_id,account_id,name,title,sentiment,role,status,last_touch,advocate
+C-101,ACC-001,Dana Whitfield,"VP, Clinical Operations",Champion,Executive sponsor,active,2026-11-18,Willing
+C-102,ACC-001,Marcus Ellery,"Director, Revenue Cycle",Supporter,Business owner,active,2026-11-25,Not asked
+C-103,ACC-001,Priya Natarajan,IT Integration Lead,Neutral,Technical owner,active,2026-12-02,Opted out
+C-104,ACC-001,Gwen Halloway,Chief Financial Officer,Unknown,Economic buyer,new (joined 2026-10),,Not asked
+C-201,ACC-002,Tom Brennick,"VP, Operations",Champion,Executive sponsor,departed 2026-10-03,2026-09-22,Not asked
+C-202,ACC-002,Alicia Moreno,Ops Analytics Manager,Supporter,Day-to-day admin,active,2026-11-04,Not asked
+C-203,ACC-002,Reggie Tan,"Interim VP, Operations",Unknown,Likely decision maker,active (interim),,Not asked
+C-204,ACC-002,Lena Fischer,Procurement Lead,Neutral,Procurement,active,2026-08-30,Not asked
+C-301,ACC-003,Owen Pratt,COO,Detractor,Executive sponsor,active,2026-11-30,Not asked
+C-302,ACC-003,Sasha Kim,Data Engineering Manager,Supporter,Technical owner,active,2026-12-04,Not asked
+C-303,ACC-003,Ben Adeyemi,Member Experience Director,Champion,Business owner,active,2026-11-12,Not asked
+C-401,ACC-004,Carla Jimenez,"Director, Store Operations",Supporter,Executive sponsor,active,2026-10-20,Not asked
+C-402,ACC-004,Hugo Lindqvist,BI Analyst,Neutral,Day-to-day admin,active,2026-11-28,Not asked
+C-501,ACC-005,Ingrid Solberg,"SVP, R&D Operations",Champion,Executive sponsor,active,2026-11-20,Willing
+C-502,ACC-005,Theo Marsh,Lab Systems Manager,Champion,Business owner,active,2026-12-01,Willing
+C-503,ACC-005,Nadia Farouk,Head of Quality,Unknown,Prospective new team lead,active,,Not asked
+C-601,ACC-006,Jules Okafor,Head of Audience Insights,Supporter,Executive sponsor,active,2026-11-14,Not asked
+C-602,ACC-006,Mia Castellano,Finance Director,Neutral,Economic buyer,active,2026-11-14,Not asked
+C-701,ACC-007,Rob Delgado,Plant Operations Director,Champion,Executive sponsor,active,2026-10-28,Not asked
+C-702,ACC-007,Erin Vasquez,Continuous Improvement Lead,Supporter,Day-to-day admin,active,2026-11-19,Not asked
+C-801,ACC-008,Dr. Helen Osei,"Associate Provost, Analytics",Champion,Executive sponsor,active,2026-10-15,Not asked
+C-802,ACC-008,Sam Whitaker,Institutional Research Manager,Supporter,Day-to-day admin,active,2026-11-30,Not asked
+C-901,ACC-009,Rosa Lindgren,General Manager,Champion,Owner,active,2026-11-05,Not asked
+C-1001,ACC-010,Victor Ames,"Director, Grid Analytics",Supporter,Executive sponsor,active,2026-09-10,Opted out
+C-1002,ACC-010,Kim Le,Analytics Engineer,Champion,Technical owner,active,2026-11-26,Not asked
+C-1101,ACC-011,Patrick Finch,Managing Partner,Neutral,Owner,active,2026-08-12,Not asked
+C-1201,ACC-012,Aisha Rahman,"VP, Supply Chain",Champion,Executive sponsor,active,2026-11-10,Willing
+C-1202,ACC-012,Glen Porter,Planning Systems Lead,Supporter,Day-to-day admin,active,2026-12-03,Not asked
+C-1301,ACC-013,Renee Okafor,Chief Operating Officer,Supporter,Executive sponsor,active,2026-11-18,Not asked
+C-1302,ACC-013,Marco Delgado,Practice Operations Manager,Champion,Implementation lead,active,2026-12-03,Not asked
+C-1401,ACC-014,Victor Han,"SVP, Claims",Neutral,Executive sponsor,active,2026-10-06,Not asked
+C-1402,ACC-014,Nora Castellanos,"Director, Claims Operations",Champion,Implementation lead,active,2026-12-01,Not asked
+C-1403,ACC-014,Ed Mbeki,IT Integration Manager,Supporter,IT/Security,active,2026-12-01,Not asked

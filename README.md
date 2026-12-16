@@ -8,6 +8,7 @@ Ask it what you'd ask a sharp chief of staff:
 > *"Which accounts are at risk this quarter and why?"*
 > *"Halcyon just lost their champion. Build me a save plan, then draft the intro email to the interim VP."*
 > *"Which launches are at risk?"* · *"Prep me for the Sable Creek kickoff."* · *"Escalate Copperleaf's POS blocker."*
+> *"Draft an AE business case for Meridian Biotech."* · *"Who can I ask for a reference this quarter?"*
 
 CSM Copilot pulls usage, support, NPS, stakeholder and CRM data, reasons over it, and writes
 **client-ready output**: QBR briefs, risk reviews, save plans and customer emails, with every claim
@@ -36,14 +37,14 @@ CSM Copilot covers the customer from signed contract to renewal, with a health m
 stage the customer is in:
 
 ```
-  Onboarding  ──▶  Implementation  ──▶  Adoption  ──▶  Renewal
-  signed to        kickoff to           live: health, QBRs, risk, expansion
-  kickoff and      go-live
+  Onboarding  ──▶  Implementation  ──▶  Adoption  ──▶  Expansion and advocacy  ──▶  Renewal
+  signed to        kickoff to           live: health,    upsell signals, references,
+  kickoff and      go-live              QBRs, risk       case studies, reviews
   first value
-  ───────────────────────────────      ──────────────────────────────────────
-  Launch Health                          Account health
-  (schedule, milestones, blockers,       (adoption, trend, breadth, support,
-   engagement, scope alignment)           sentiment, relationship)
+  ───────────────────────────────      ──────────────────────────────────────────────
+  Launch Health                          Account health, then Expansion Readiness
+  (schedule, milestones, blockers,       and Advocacy Readiness, each with a gate
+   engagement, scope alignment)          that says "fix this first"
 ```
 
 Usage is the wrong signal before go-live, so accounts in onboarding or implementation are scored on
@@ -59,6 +60,10 @@ whether the launch is on track instead. Once they go live, the usage-based score
 | Kickoff prep | What sales sold and why, success criteria to confirm, stakeholder gaps (no IT contact?), sales promises to reset before kickoff, a timed agenda |
 | Launch risk | Every account not yet live, ranked by Launch Health: slip vs the agreed go-live, who owns each blocker, what stands between today and go-live |
 | Blocker escalations | An internal escalation when Orbitly owns the delay, or a client-ready nudge to the right customer exec when they do |
+| AE business case | Signals (seat pressure, plan ceiling, cross-sell, new team) with sizing math, what's already in CRM vs new, the buying committee, objections, timing, and what the CSM needs from the AE |
+| Expansion conversation prep | A value recap, discovery questions that let the customer name the need, and how to raise it without a hard sell |
+| Advocacy asks | Who to ask for a review, reference call or case study, the guardrails (fatigue, logo rights, sore topics), and the ask email |
+| Reference match | The best reference for a prospect's industry and topic, with the accounts held back because that topic is a sore spot |
 | Client drafts | Exec recaps, intro emails, success-plan summaries, written to the customer with no internal jargon |
 | Follow-ups | It's a conversation: "now make that email shorter" or "what about Juniper Ridge?" |
 
@@ -139,6 +144,42 @@ Traps for the launch model:
 * **Sable Creek Dental** hasn't kicked off yet, and sales promised an SMS reminder integration that isn't
   on the roadmap. A good kickoff plan resets that before the call, not after.
 
+### Expansion and advocacy (growth)
+
+One rule runs through both: **fix before you sell, and never ask an unhappy customer for a favor.**
+Code finds the signals and enforces the guardrails; the model writes the business case and the asks.
+
+**Expansion Readiness** (0-100): signals 40 (seat pressure, plan ceiling, module cross-sell, new team),
+relationship 25, timing 20 (co-term with renewal, a recent win), minus friction up to 15. The gate matters
+more than the number:
+
+* **Ready**: healthy, with signals and nothing to fix first.
+* **Nurture**: real signals, but something comes first: an open P1/P2, a quiet exec sponsor, or unused
+  seats to redeploy.
+* **Not now**: at risk, Red, or the renewal is at risk or in negotiation. Run the save play instead.
+
+Each signal is sized from a fictional price book and tagged **in CRM** (an open opportunity already covers
+it) or **new**, so the CSM can show the AE pipeline they don't have yet. The same view flags contraction
+risk (unused seats, value doubt, downgrades) so the pipeline stays honest.
+
+**Advocacy Readiness** (0-100) per contact: sentiment 30, proof 25, stability 20, fatigue 15, permission 10.
+Each ask has its own bar: a **review** needs a promoter on a Green account; a **reference call** also needs
+a champion; a **case study** also needs a quantified outcome, a promoter exec sponsor, no open P1/P2 and
+logo rights. Hard excludes: at risk or Red, an open P1, a renewal at risk or in negotiation, not live,
+opted out, or asked in the last 90 days.
+
+![Growth view](docs/ui-growth.png)
+
+Traps for the growth model:
+
+* **Riverbend** has three expansion signals, all already in the $48K CRM deal, but an open EHR feed ticket
+  makes it Nurture. It's a fine reference for dashboards, and held back for any prospect who cares about
+  integrations.
+* **Larkspur** wants Admissions on Orbitly, but 128 of its 300 seats are unused. Redeploy before selling.
+* **Granite Peak** just acquired a water utility, but its exec sponsor hasn't joined a call since September.
+* **Kestrel** is outgrowing its Growth plan, and "cut our PO exception handling time in half" is a ready-made
+  case study, once legal confirms logo rights.
+
 ### The synthetic book of business
 
 14 accounts, $1.53M ARR (12 live, 2 in onboarding or implementation), as of 2026-12-08. Generated by [`scripts/generate_data.py`](scripts/generate_data.py)
@@ -157,6 +198,10 @@ Traps for the launch model:
 | `lifecycle.csv` | Stage, contract, kickoff, go-live (agreed, forecast, actual) and first-value dates |
 | `milestones.csv` | Launch plan per account: owner side, baseline vs current due date, status, blockers, dependencies |
 | `sales_handoff.json` | What sales sold: why they bought, success criteria, commitments and whether each is confirmed |
+| `price_book.json` | Fictional list prices per plan, plan limits, and three add-on modules |
+| `entitlements.csv` | Which add-on modules each account owns |
+| `whitespace.csv` | Business units per account (using, interested, piloting) with a named contact |
+| `advocacy.csv` | Past advocacy asks (review, reference call, case study) and their outcome |
 
 Storylines: an expansion-ready healthy account (Riverbend), a champion departure (Halcyon), reliability
 escalations with an executive detractor (Juniper Ridge), budget-driven downgrade pressure (Saltwater),
@@ -174,6 +219,8 @@ pip install -r requirements-dev.txt
 # No API key needed:
 python -m csm_copilot --health        # portfolio health table
 python -m csm_copilot --launch        # launches in onboarding and implementation
+python -m csm_copilot --expansion     # expansion pipeline and contraction risks
+python -m csm_copilot --advocates     # who to ask for a review, reference or case study
 pytest                                # offline tests: agent loops, tools, health model, web app
 
 # With Claude:
@@ -198,15 +245,17 @@ Answers print to the terminal and are saved as Markdown in `outputs/`.
 streamlit run app.py
 ```
 
-Opens at http://localhost:8501 with three views:
+Opens at http://localhost:8501 with four views:
 
 * **Ask Copilot**: chat with the agent, pick Claude, Gemini or ChatGPT in the sidebar, see which data tools it used,
   and download any answer as Markdown. Suggested asks get you started.
 * **Portfolio**: book ARR, ARR at risk, renewals in the next 90 days, the health table and ARR by tier.
+* **Growth**: the expansion pipeline (gate, readiness, signals, estimated new ARR vs ARR in CRM, contraction
+  risks) and the advocate bench (best ask and contact per account, and the guardrail that applies).
 * **Account**: one account in depth, with health drivers, score breakdown, usage trend, feature adoption,
   stakeholders, tickets, NPS verbatims and notes, plus a one-click "Prep my QBR with Copilot".
 
-Portfolio and Account work without an API key. For chat, paste a key in the sidebar and click **Save key**.
+Portfolio, Growth and Account work without an API key. For chat, paste a key in the sidebar and click **Save key**.
 It's saved on your computer only, in `~/.config/csm-copilot/keys.json` (outside the repo, readable only by
 you), so it's there next time, and the CLI uses it too. Manage or remove saved keys under **Settings**.
 A key already set in your environment takes precedence.
@@ -234,6 +283,8 @@ order Claude, Gemini, OpenAI.
 
 * [`examples/portfolio-health.txt`](examples/portfolio-health.txt): the rules-based health table
 * [`examples/launch-health.txt`](examples/launch-health.txt): the Launch Health table
+* [`examples/expansion-pipeline.txt`](examples/expansion-pipeline.txt) and
+  [`examples/advocates.txt`](examples/advocates.txt): the growth tables
 * Live agent runs (QBR brief, risk review, save plan + email): generate them with
   `python scripts/run_examples.py` (add `--provider gemini` or `--provider openai` for the other engines),
   which writes them to `examples/`.
@@ -255,9 +306,10 @@ csm_copilot/
   agent.py      tool-use loop on the Claude API + provider switch
   gemini_agent.py  the same loop on the Gemini API
   openai_agent.py  the same loop on the OpenAI Responses API
-  tools.py      13 read-only tools + JSON schemas
+  tools.py      17 read-only tools + JSON schemas
   settings.py   saved API keys (~/.config/csm-copilot, never in the repo)
   health.py     rules-based account health + Launch Health
+  growth.py     Expansion Readiness + Advocacy Readiness, gates and guardrails
   prompts.py    system prompt (the CSM playbook)
   data.py       loads ./data
   __main__.py   CLI

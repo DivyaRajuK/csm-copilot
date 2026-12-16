@@ -1,0 +1,23 @@
+
+Advocate bench as of 2026-12-08  (Orbitly (fictional), synthetic data)
+
+Account                      Best contact       Best ask        Ready  Guardrail / why not
+------------------------------------------------------------------------------------------------------------------------
+Meridian Biotech             Ingrid Solberg     Case study        100  Expansion deal OPP-905 is open (Discovery): make the
+Riverbend Health             Dana Whitfield     Reference call     92  Steer away from: Integrations (open P2 T-5101); Detr
+Kestrel Aerospace Supply     Aisha Rahman       Case study         82  Logo rights not on file: confirm with the customer's
+Bluefin Hospitality          Rosa Lindgren      Reference call     72  
+Sable Creek Dental Partners                     Not now                Not live yet (Onboarding)
+Lumen Ridge Insurance                           Not now                Not live yet (Implementation)
+Tallgrass Manufacturing                         Nurture                No promoter NPS (9-10) from this contact in the last
+Granite Peak Energy                             Nurture                No promoter NPS (9-10) from this contact in the last
+Larkspur University                             Nurture                No promoter NPS (9-10) from this contact in the last
+Saltwater Media                                 Not now                Account is Yellow and at risk
+Juniper Ridge Credit Union                      Not now                Account is Red and at risk
+Willow & Finch Legal                            Not now                Account is Red and at risk
+Halcyon Logistics                               Not now                Account is Red and at risk
+Copperleaf Retail Group                         Not now                Not live yet (Implementation)
+
+Asks: Review < Reference call < Case study, each with a higher bar. Excluded: at risk or Red, open P1,
+renewal at risk or in negotiation, not live, opted out, or asked in the last 90 days.
+

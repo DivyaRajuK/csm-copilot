@@ -1,0 +1,7 @@
+ask_id,account_id,contact_id,ask_type,date,outcome,notes
+ADV-01,ACC-003,C-303,Review,2025-11-10,Completed,"Peer review site, 5 stars"
+ADV-02,ACC-005,C-501,Review,2026-03-12,Completed,"Peer review site, 5 stars"
+ADV-03,ACC-001,C-101,Reference call,2026-05-14,Completed,"Regional health system prospect, dashboards"
+ADV-04,ACC-005,C-502,Reference call,2026-06-05,Completed,"Pharma prospect, lab operations"
+ADV-05,ACC-012,C-1201,Reference call,2026-08-20,Completed,"Aerospace prospect, workflow automation"
+ADV-06,ACC-007,C-701,Case study,2026-11-02,Declined,Not until the second plant is live

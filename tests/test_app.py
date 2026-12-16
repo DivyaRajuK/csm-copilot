@@ -49,9 +49,20 @@ def test_chat_with_fake_agent(monkeypatch):
 def test_kpi_cards_open_details(monkeypatch):
     at = AppTest.from_file(APP, default_timeout=60).run()
     labels = {b.key: b.label for b in at.button if b.key and b.key.startswith("kpi_")}
-    assert set(labels) == {"kpi_book", "kpi_arr_risk", "kpi_acct_risk", "kpi_renewing"}
+    assert set(labels) == {"kpi_book", "kpi_arr_risk", "kpi_acct_risk", "kpi_renewing", "kpi_expansion"}
     for key in labels:
         at = AppTest.from_file(APP, default_timeout=60).run()
         at.button(key=key).click().run()
         assert not at.exception, key
         assert any("·" in h.value for h in at.subheader), key  # the details dialog rendered
+
+
+def test_growth_tab_and_account_panel():
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception
+    assert any(m.label == "Ready now (new ARR, est.)" for m in at.metric)
+    assert len(at.dataframe) >= 3  # health table, expansion pipeline, advocate bench
+    at.selectbox[0].set_value("Meridian Biotech").run()
+    assert not at.exception
+    assert any("Expansion:" in m.value and "Ready" in m.value for m in at.markdown)
+    assert any("Advocacy:" in m.value and "Case study" in m.value for m in at.markdown)

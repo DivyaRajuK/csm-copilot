@@ -1,0 +1,13 @@
+account_id,business_unit,est_users,status,contact_id,source,opportunity_id
+ACC-001,Clinical operations (3 hospitals),210,Using,C-101,,
+ACC-001,Revenue cycle,40,Interested,C-102,note 2026-11-25,OPP-901
+ACC-005,Lab operations,200,Using,C-502,,
+ACC-005,Quality,35,Piloting,C-503,note 2026-11-20,OPP-905
+ACC-007,Plant 1 floor operations,90,Using,C-702,,
+ACC-007,Plant 2 (Cedar Falls),60,Interested,C-701,note 2026-11-19,
+ACC-008,Institutional research,170,Using,C-802,,
+ACC-008,Admissions,40,Interested,C-801,note 2026-11-30,
+ACC-010,Grid analytics,160,Using,C-1002,,
+ACC-010,Northfork Water (acquired),45,Interested,C-1002,note 2026-12-01,
+ACC-012,Procurement,110,Using,C-1201,,
+ACC-012,Logistics,25,Not using,,,

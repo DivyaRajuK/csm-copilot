@@ -1,0 +1,54 @@
+{
+  "currency": "USD",
+  "note": "Fictional Orbitly list prices for the demo. Per seat or per user, per year.",
+  "plans": {
+    "Starter": {
+      "list_per_seat": 700,
+      "limits": {
+        "workflow_automation_users": 10,
+        "ai_insights_users": 10
+      },
+      "next_plan": "Growth"
+    },
+    "Growth": {
+      "list_per_seat": 800,
+      "limits": {
+        "workflow_automation_users": 75,
+        "ai_insights_users": 50
+      },
+      "next_plan": "Enterprise"
+    },
+    "Enterprise": {
+      "list_per_seat": 950,
+      "limits": {},
+      "next_plan": null
+    }
+  },
+  "modules": {
+    "Workflow Automation Pro": {
+      "per_user": 300,
+      "feature": "workflow_automation",
+      "keywords": [
+        "workflow automation pro",
+        "automate "
+      ]
+    },
+    "AI Insights Plus": {
+      "per_user": 250,
+      "feature": "ai_insights",
+      "keywords": [
+        "alerting",
+        "predictive",
+        "ai insights for"
+      ]
+    },
+    "Frontline Mobile": {
+      "per_user": 120,
+      "feature": "mobile",
+      "keywords": [
+        "floor tablet",
+        "frontline"
+      ]
+    }
+  }
+}
