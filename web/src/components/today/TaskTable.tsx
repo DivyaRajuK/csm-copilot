@@ -15,7 +15,7 @@ const COLUMNS: Column<PlanTask>[] = [
   { key: 'why', header: 'Why', className: 'min-w-64 whitespace-normal text-muted-foreground', cell: (t) => t.why },
   { key: 'due', header: 'Due', sortBy: 'due', className: 'whitespace-nowrap', cell: (t) => (t.due ? monthDay(t.due) : '') },
   { key: 'arr', header: 'ARR', sortBy: 'arr', align: 'right', cell: (t) => money(t.arr) },
-  { key: 'evidence', header: 'Evidence', cell: (t) => <EvidenceChips ids={t.evidence} /> },
+  { key: 'evidence', header: 'Evidence', cell: (t) => <EvidenceChips ids={t.evidence} account={t.slug ?? undefined} /> },
 ]
 
 export function TaskTable({ title, description, tasks }: { title: string; description: string; tasks: PlanTask[] }) {

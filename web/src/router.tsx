@@ -1,11 +1,11 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { AppShell } from '@/components/shell/AppShell'
+import { CopilotPage } from '@/copilot/CopilotPage'
 import { CopilotProvider } from '@/copilot/CopilotProvider'
 import { AccountPage } from '@/pages/AccountPage'
 import { AccountsPage } from '@/pages/AccountsPage'
 import { GrowthPage } from '@/pages/GrowthPage'
 import { NotFound } from '@/pages/NotFound'
-import { Placeholder } from '@/pages/Placeholder'
 import { PortfolioPage } from '@/pages/PortfolioPage'
 import { RouteError } from '@/pages/RouteError'
 import { TodayPage } from '@/pages/TodayPage'
@@ -23,7 +23,7 @@ export const router = createBrowserRouter([
     element: <Root />,
     errorElement: <RouteError />,
     children: [
-      { path: '/', element: <Placeholder title="CSM Copilot" /> },
+      { path: '/', element: <Navigate to="/app/today" replace /> },
       {
         path: '/app',
         element: <AppShell />,
@@ -34,7 +34,7 @@ export const router = createBrowserRouter([
           { path: 'accounts', element: <AccountsPage /> },
           { path: 'accounts/:slug', element: <AccountPage /> },
           { path: 'growth', element: <GrowthPage /> },
-          { path: 'copilot', element: <Placeholder title="Copilot" /> },
+          { path: 'copilot', element: <CopilotPage /> },
           { path: '*', element: <NotFound /> },
         ],
       },

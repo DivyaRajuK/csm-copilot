@@ -2,19 +2,27 @@ import { CircleDot, Sparkles } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { CitationChip } from '@/copilot/CitationChip'
 import { useCopilot } from '@/copilot/context'
+import { splitCitations } from '@/lib/citations'
 import { cn } from '@/lib/utils'
 import type { PlanTask } from '@/lib/types'
 import { CATEGORY_ICON } from './categories'
 
-export function EvidenceChips({ ids }: { ids: string[] }) {
+/** Evidence ids: ones with a record behind them open it; the rest are plain labels. */
+export function EvidenceChips({ ids, account }: { ids: string[]; account?: string }) {
   return (
-    <span className="inline-flex flex-wrap gap-1">
-      {ids.map((e) => (
-        <span key={e} className="rounded border bg-muted/60 px-1.5 text-[0.7rem] leading-5 text-muted-foreground tabular">
-          {e}
-        </span>
-      ))}
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {ids.map((e) => {
+        const parts = splitCitations(`[${e}]`)
+        return parts.length === 1 && parts[0].kind === 'cite' ? (
+          <CitationChip key={e} refId={e} account={account} />
+        ) : (
+          <span key={e} className="rounded border bg-muted/60 px-1.5 text-[0.7rem] leading-5 text-muted-foreground tabular">
+            {e}
+          </span>
+        )
+      })}
     </span>
   )
 }
@@ -43,7 +51,7 @@ export function TaskCard({ task, done, onToggle }: { task: PlanTask; done: boole
             <Icon className="size-3.5" aria-hidden /> {task.category}
           </span>
           <span>{task.why}</span>
-          <EvidenceChips ids={task.evidence} />
+          <EvidenceChips ids={task.evidence} account={task.slug ?? undefined} />
         </p>
       </div>
       {task.ask && (
