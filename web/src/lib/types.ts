@@ -269,4 +269,6 @@ export interface SourceRecord {
   kind: 'ticket' | 'milestone' | 'note' | 'handoff'
   ref: string
   record: Record<string, unknown>
+  /** The account the record belongs to, for notes and handoff commitments. */
+  account?: { name: string; slug: string }
 }

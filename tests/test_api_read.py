@@ -121,4 +121,9 @@ def test_sources(client):
     h = client.get("/api/sources/handoff CM-2", params={"account": "sable-creek-dental-partners"}).json()
     assert h["kind"] == "handoff" and h["record"]["id"] == "CM-2"
     assert client.get("/api/sources/ZZ-1").status_code == 404
-    assert client.get("/api/sources/note 2026-11-04").status_code == 404  # notes need an account
+    # Without an account (a portfolio-wide answer), a note or handoff resolves when only one account has it.
+    n = client.get("/api/sources/note 2026-10-21").json()
+    assert n["record"]["date"] == "2026-10-21" and n["account"] == {"name": "Riverbend Health", "slug": "riverbend-health"}
+    h = client.get("/api/sources/handoff CM-2").json()
+    assert h["record"]["id"] == "CM-2" and h["account"]["slug"] == "sable-creek-dental-partners"
+    assert client.get("/api/sources/note 2026-11-20").status_code == 404  # several accounts have a note that day

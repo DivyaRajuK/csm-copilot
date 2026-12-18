@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Children, type ReactNode, isValidElement, cloneElement } from 'react'
+import { Link } from 'react-router'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import { fetchSource } from '@/lib/api'
@@ -16,11 +17,28 @@ const show = (v: unknown) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : type
 function SourceBody({ refId, account }: { refId: string; account?: string }) {
   const q = useQuery({ queryKey: ['source', refId, account ?? ''], queryFn: () => fetchSource(refId, account) })
   if (q.isPending) return <Skeleton className="h-20 w-full" />
-  if (q.isError) return <p className="text-muted-foreground">No record for {refId} in the data{account ? '' : ' (it may need the account to look it up)'}.</p>
+  if (q.isError)
+    return (
+      <p className="text-muted-foreground">
+        {!account && /^(note|handoff) /i.test(refId)
+          ? `More than one account has ${refId}. Open it from the account's page.`
+          : `No record for ${refId} in the data.`}
+      </p>
+    )
   const entries = Object.entries(q.data.record).filter(([k, v]) => !HIDE.has(k) && v !== null && v !== '')
   return (
     <div className="space-y-2">
-      <div className="text-xs text-muted-foreground">{KIND_LABEL[q.data.kind]}</div>
+      <div className="text-xs text-muted-foreground">
+        {KIND_LABEL[q.data.kind]}
+        {q.data.account && (
+          <>
+            {' for '}
+            <Link to={`/app/accounts/${q.data.account.slug}`} className="text-foreground underline-offset-2 hover:underline">
+              {q.data.account.name}
+            </Link>
+          </>
+        )}
+      </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
         {entries.map(([k, v]) => (
           <div key={k} className="contents">

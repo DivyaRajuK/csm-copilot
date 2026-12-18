@@ -195,13 +195,26 @@ def resolve_source(book: BookOfBusiness, ref: str, account_slug: str | None = No
     if re.fullmatch(r"M-\d+", ref, re.I):
         rec = next((m for m in book.milestones if m["milestone_id"].upper() == ref.upper()), None)
         return {"kind": "milestone", "ref": ref, "record": rec} if rec else None
+    # Notes and handoff commitments are numbered per account. Without an account (a portfolio-wide answer),
+    # take the one account that has a match; if several do, the citation is ambiguous.
     m = re.fullmatch(r"note (\d{4}-\d{2}-\d{2})", ref, re.I)
-    if m and acct:
-        rec = next((n for n in book.for_account(book.notes, acct["account_id"]) if n["date"] == m.group(1)), None)
-        return {"kind": "note", "ref": ref, "record": rec} if rec else None
+    if m:
+        hits = [n for n in book.notes if n["date"] == m.group(1) and (not acct or n["account_id"] == acct["account_id"])]
+        return _sourced(book, "note", ref, hits)
     m = re.fullmatch(r"handoff (CM-\d+)", ref, re.I)
-    if m and acct:
-        handoff = book.sales_handoff.get(acct["account_id"], {})
-        rec = next((c for c in handoff.get("commitments", []) if c["id"].upper() == m.group(1).upper()), None)
-        return {"kind": "handoff", "ref": ref, "record": rec} if rec else None
+    if m:
+        hits = [{**c, "account_id": aid} for aid, h in book.sales_handoff.items() if not acct or aid == acct["account_id"]
+                for c in h.get("commitments", []) if c["id"].upper() == m.group(1).upper()]
+        return _sourced(book, "handoff", ref, hits)
     return None
+
+
+def _sourced(book: BookOfBusiness, kind: str, ref: str, hits: list[dict]) -> dict | None:
+    """The one matching record and the account it belongs to, or None when there are none or several."""
+    if len({h["account_id"] for h in hits}) != 1:
+        return None
+    rec = hits[0]
+    name = next(a["name"] for a in book.accounts if a["account_id"] == rec["account_id"])
+    if kind == "handoff":
+        rec = {k: v for k, v in rec.items() if k != "account_id"}
+    return {"kind": kind, "ref": ref, "record": rec, "account": {"name": name, "slug": slugify(name)}}
