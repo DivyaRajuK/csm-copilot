@@ -5,6 +5,7 @@ import { CopilotProvider } from '@/copilot/CopilotProvider'
 import { AccountPage } from '@/pages/AccountPage'
 import { AccountsPage } from '@/pages/AccountsPage'
 import { GrowthPage } from '@/pages/GrowthPage'
+import { LandingPage } from '@/pages/LandingPage'
 import { NotFound } from '@/pages/NotFound'
 import { PortfolioPage } from '@/pages/PortfolioPage'
 import { RouteError } from '@/pages/RouteError'
@@ -23,7 +24,7 @@ export const router = createBrowserRouter([
     element: <Root />,
     errorElement: <RouteError />,
     children: [
-      { path: '/', element: <Navigate to="/app/today" replace /> },
+      { path: '/', element: <LandingPage /> },
       {
         path: '/app',
         element: <AppShell />,
