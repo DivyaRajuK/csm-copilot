@@ -401,6 +401,22 @@ ADVOCACY = [
     ("ADV-06", "ACC-007", "C-701", "Case study", "2026-11-02", "Declined", "Not until the second plant is live"),
 ]
 
+TASKS = [
+    # Open CRM follow-ups the CSM logged after a call or email: the promises behind the activity notes.
+    # (task_id, account, created, due, owner, action, source, status)
+    ("TK-01", "ACC-014", "2026-10-06", "2026-10-13", "You", "Send Victor Han the revised success criteria in writing (claims cycle time -15%, not fraud-referral dashboards)", "note 2026-10-06", "Open"),
+    ("TK-02", "ACC-002", "2026-11-04", "2026-11-11", "You", "Get a first meeting with interim VP Reggie Tan", "note 2026-11-04", "Open"),
+    ("TK-03", "ACC-003", "2026-11-30", "2026-12-05", "You", "Send Owen Pratt the executive-level remediation plan he asked for", "note 2026-11-30", "Open"),
+    ("TK-04", "ACC-001", "2026-11-18", "2026-12-08", "You", "Finish the ROI one-pager Dana wants to show CFO Gwen Halloway at the QBR", "note 2026-11-18", "Open"),
+    ("TK-05", "ACC-001", "2026-12-02", "2026-12-09", "You", "Confirm the T-5101 fix path with Priya (Orbitly quarantine queue or upstream EHR fix)", "note 2026-12-02", "Open"),
+    ("TK-06", "ACC-011", "2026-08-12", "2026-08-26", "You", "Follow up with Patrick Finch on the matter-profitability template", "note 2026-08-12", "Open"),
+    ("TK-07", "ACC-013", "2026-12-03", "2026-12-12", "You", "Ask Renee Okafor to name an IT contact for the practice management system connection", "note 2026-12-03", "Open"),
+    ("TK-08", "ACC-006", "2026-11-14", "2026-12-10", "You", "Send Jules and Mia a workflow automation value recap before they decide on the downgrade", "note 2026-11-14", "Open"),
+    ("TK-09", "ACC-005", "2026-11-20", "2026-11-27", "You", "Introduce the AE to Nadia Farouk for the Quality team rollout", "note 2026-11-20", "Done"),
+    ("TK-10", "ACC-004", "2026-11-18", "2026-12-15", "You", "Ask Carla Jimenez to escalate the POS credentials to her CIO before the change freeze ends", "note 2026-11-18", "Open"),
+    ("TK-11", "ACC-003", "2026-12-04", "2026-12-18", "You", "Confirm the schema-change detector shipped and tell Sasha Kim", "note 2026-12-04", "Open"),
+]
+
 ADVOCATE = {  # contact -> Willing / Opted out; everyone else is "Not asked"
     "C-101": "Willing", "C-501": "Willing", "C-502": "Willing", "C-1201": "Willing",
     "C-103": "Opted out", "C-1001": "Opted out",
@@ -629,6 +645,9 @@ def main() -> None:
               ["account_id", "business_unit", "est_users", "status", "contact_id", "source", "opportunity_id"], WHITESPACE)
     write_csv(DATA_DIR / "advocacy.csv",
               ["ask_id", "account_id", "contact_id", "ask_type", "date", "outcome", "notes"], ADVOCACY)
+
+    write_csv(DATA_DIR / "tasks.csv",
+              ["task_id", "account_id", "created", "due", "owner", "action", "source", "status"], TASKS)
 
     meetings = [{"account_id": a["account_id"], **a["next_meeting"]} for a in ACCOUNTS if a["next_meeting"]]
     (DATA_DIR / "success_plans.json").write_text(json.dumps(SUCCESS_PLANS, indent=2) + "\n")

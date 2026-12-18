@@ -18,6 +18,7 @@ from typing import Any, Callable
 from .data import BookOfBusiness, load_book
 from .growth import advocacy_candidates, advocacy_profile, expansion_pipeline, score_expansion
 from .health import PRE_LIVE_STAGES, launch_dates, score_account, score_launches, score_portfolio
+from .today import daily_plan
 
 ACCOUNT_PARAM = {
     "type": "string",
@@ -206,6 +207,25 @@ TOOL_DEFINITIONS: list[dict] = [
                 "industry": {"type": "string", "description": "Prospect's industry, e.g. 'healthcare' or 'manufacturing'."},
                 "segment": {"type": "string", "enum": ["Enterprise", "Mid-Market", "SMB"]},
                 "topic": {"type": "string", "description": "What the prospect cares about, e.g. 'workflow automation' or 'integrations'."},
+            },
+            "additionalProperties": False,
+        },
+    },
+    # --- Daily plan add-on --------------------------------------------------------
+    {
+        "name": "get_daily_plan",
+        "description": (
+            "The CSM's to-do list for a day, ranked and computed in code across the whole book: meeting prep, open CRM "
+            "follow-ups (overdue first), open P1/P2 tickets, blocked or due launch milestones, save plays for at-risk "
+            "renewals, renewals nobody has opened, quiet exec sponsors, recent NPS detractors, expansion signals not in "
+            "CRM, and off-track success-plan objectives. Each item has a bucket (Today, This week, Coming up), priority, "
+            "the reason, evidence ids and often a ready-made ask for drafting the next step. Use for 'what should I do "
+            "today?', 'plan my week' or a morning briefing. Cite items by their evidence, e.g. [TK-03] or [M-0404]."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "date": {"type": "string", "description": "Day to plan, YYYY-MM-DD. Default: the data's as-of date (today)."},
             },
             "additionalProperties": False,
         },
@@ -465,6 +485,13 @@ def get_advocacy_candidates(book: BookOfBusiness, ask_type: str = "any", industr
         raise ToolError(str(e)) from e
 
 
+def get_daily_plan(book: BookOfBusiness, date: str | None = None) -> dict:
+    try:
+        return daily_plan(book, date)
+    except ValueError as e:
+        raise ToolError(f"Invalid date '{date}': use YYYY-MM-DD") from e
+
+
 def get_account_brief(book: BookOfBusiness, account: str) -> dict:
     acct = _account(book, account)
     ref = acct["account_id"]
@@ -508,6 +535,7 @@ _HANDLERS: dict[str, Callable[..., dict]] = {
     "get_expansion_pipeline": get_expansion_pipeline,
     "get_advocacy_profile": get_advocacy_profile,
     "get_advocacy_candidates": get_advocacy_candidates,
+    "get_daily_plan": get_daily_plan,
 }
 
 

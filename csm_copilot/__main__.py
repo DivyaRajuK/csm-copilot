@@ -6,6 +6,8 @@
   python -m csm_copilot --launch             # onboarding and implementation launches, no API key needed
   python -m csm_copilot --expansion          # expansion pipeline and contraction risks, no API key needed
   python -m csm_copilot --advocates          # who can be asked for a review, reference or case study, no API key needed
+  python -m csm_copilot --today              # today's to-do list for the CSM, no API key needed
+  python -m csm_copilot --today --date 2026-12-10   # plan another day
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from pathlib import Path
 from .data import load_book
 from .growth import advocacy_bench, expansion_pipeline
 from .health import score_launches, score_portfolio
+from .today import daily_plan
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "outputs"
 
@@ -91,6 +94,30 @@ def print_advocates_table() -> None:
     print("renewal at risk or in negotiation, not live, opted out, or asked in the last 90 days.\n")
 
 
+def print_today(day: str | None = None) -> None:
+    book = load_book()
+    plan = daily_plan(book, day)
+    d = datetime.fromisoformat(plan["date"])
+    print(f"\nYour day: {plan['weekday']}, {d:%b} {d.day} {d.year}  ({book.meta['vendor']}, synthetic data)")
+    print(plan["headline"])
+    print(f"ARR behind today's list: ${plan['arr_touched_today']:,}\n")
+    for when in ("Today", "This week", "Coming up"):
+        tasks = [t for t in plan["tasks"] if t["when"] == when]
+        if not tasks:
+            continue
+        print(f"{when.upper()} ({len(tasks)})")
+        print("-" * 120)
+        for t in tasks:
+            print(f"[ ] {t['id']}  {t['category'][:12]:12} {t['account'][:26]:26} {t['action'][:76]}")
+            if when == "Today":  # the detail is worth reading for today's items
+                print(f"{'':45}{t['why'][:75]}  [{', '.join(t['evidence'])}]")
+                if t["ask"]:
+                    print(f"{'':45}Ask Copilot: \"{t['ask']}\"")
+        print()
+    if plan["date"] != plan["data_as_of"]:
+        print(f"Planned for {plan['date']}; health and risk scores are as of the data ({plan['data_as_of']}).\n")
+
+
 def _trace(name: str, tool_input: dict) -> None:
     args = ", ".join(f"{k}={v!r}" for k, v in tool_input.items())
     print(f"  → {name}({args})", file=sys.stderr)
@@ -111,6 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--launch", action="store_true", help="Print Launch Health for accounts in onboarding or implementation (no API call).")
     p.add_argument("--expansion", action="store_true", help="Print the expansion pipeline and contraction risks (no API call).")
     p.add_argument("--advocates", action="store_true", help="Print who can be asked for a review, reference or case study (no API call).")
+    p.add_argument("--today", action="store_true", help="Print today's to-do list: meetings, follow-ups, tickets, launches, renewals (no API call).")
+    p.add_argument("--date", metavar="YYYY-MM-DD", help="With --today: plan this day instead of the data's as-of date.")
     p.add_argument("--provider", choices=["claude", "gemini", "openai"], help="Model provider (default: CSM_COPILOT_PROVIDER, else the first API key found (Claude, Gemini, OpenAI)).")
     p.add_argument("--no-save", action="store_true", help="Don't write answers to outputs/.")
     args = p.parse_args(argv)
@@ -130,6 +159,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.advocates:
         print_advocates_table()
+        return 0
+    if args.today:
+        print_today(args.date)
         return 0
 
     from .agent import make_copilot  # imported late so --health works without an SDK configured
@@ -154,6 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     print("Try: Prep me for tomorrow's QBR with Riverbend Health")
     print("     Which accounts are at risk this quarter and why?")
     print("     Which launches are at risk? / Prep me for the Sable Creek kickoff")
+    print("     What should I do today? / Plan my week")
     print("     Draft an AE business case for Meridian Biotech / Who can I ask for a reference this quarter?\n")
     while True:
         try:

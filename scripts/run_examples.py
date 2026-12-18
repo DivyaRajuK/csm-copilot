@@ -30,6 +30,7 @@ EXAMPLES = {
     "launch-risk-review.md": ["Which launches are at risk, and what should I do this week?"],
     "kickoff-prep-sable-creek.md": ["Prep me for the Sable Creek Dental kickoff on Dec 15."],
     "copperleaf-blocker-escalation.md": ["Copperleaf's POS integration is blocked. Draft the escalation."],
+    "daily-plan.md": ["What should I do today?"],
 }
 
 

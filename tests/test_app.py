@@ -15,7 +15,7 @@ def test_views_render_without_key(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     at = AppTest.from_file(APP, default_timeout=60).run()
     assert not at.exception
-    assert at.metric[0].value == "$1.53M"
+    assert next(m.value for m in at.metric if m.label == "Book ARR") == "$1.53M"
     at.selectbox[0].set_value("Halcyon Logistics").run()
     assert not at.exception
     assert any(m.value == "36 / 100" for m in at.metric)

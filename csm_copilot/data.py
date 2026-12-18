@@ -49,6 +49,8 @@ class BookOfBusiness:
     entitlements: list[dict] = field(default_factory=list)
     whitespace: list[dict] = field(default_factory=list)
     advocacy: list[dict] = field(default_factory=list)
+    # Daily plan add-on: open CRM follow-ups (the promises behind the activity notes). Optional.
+    tasks: list[dict] = field(default_factory=list)
     _by_id: dict = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
@@ -106,4 +108,5 @@ def load_book(data_dir: str | None = None) -> BookOfBusiness:
         entitlements=optional_csv("entitlements.csv"),
         whitespace=optional_csv("whitespace.csv"),
         advocacy=optional_csv("advocacy.csv"),
+        tasks=optional_csv("tasks.csv"),
     )

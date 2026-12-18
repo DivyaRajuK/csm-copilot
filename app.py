@@ -2,12 +2,13 @@
 
     streamlit run app.py
 
-Four views over the same synthetic book of business:
+Five views over the same synthetic book of business:
   * Ask Copilot  - chat with the agent (Claude, Gemini or ChatGPT/OpenAI); see which tools it called
+  * Today        - the CSM's to-do list for the day: meetings, follow-ups, tickets, launches, renewals
   * Portfolio    - ARR, risk, renewals and the rules-based health table, with lifecycle stage
   * Growth       - expansion pipeline (signals, gate, sizing) and the advocate bench (who to ask for what)
   * Account      - one account in depth, with a one-click QBR prep (or, before go-live, its launch plan)
-The Portfolio, Growth and Account views need no API key.
+The Today, Portfolio, Growth and Account views need no API key.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from csm_copilot.agent import make_copilot
 from csm_copilot.data import load_book
 from csm_copilot.growth import advocacy_bench, advocacy_profile, expansion_pipeline, score_expansion
 from csm_copilot.health import PRE_LIVE_STAGES, score_account, score_portfolio
+from csm_copilot.today import WHEN, daily_plan, plan_markdown
 from csm_copilot.settings import apply_saved_keys, load_keys, mask, remove_key, save_key
 
 st.set_page_config(page_title="CSM Copilot", page_icon=":material/support_agent:", layout="wide")
@@ -49,6 +51,7 @@ ENGINES = {
 }
 
 SUGGESTED = [
+    "What should I do today?",
     "Prep me for tomorrow's QBR with Riverbend Health",
     "Which accounts are at risk this quarter and why?",
     "Halcyon Logistics just lost their champion. Build me a save plan for the renewal.",
@@ -341,8 +344,8 @@ def show_kpi_details(kind: str, scored: list[dict], renewing: list[dict]) -> Non
 
 
 # --------------------------------------------------------------------------- tabs
-tab_ask, tab_portfolio, tab_growth, tab_account = st.tabs([
-    ":material/chat: Ask Copilot", ":material/monitoring: Portfolio", ":material/trending_up: Growth",
+tab_ask, tab_today, tab_portfolio, tab_growth, tab_account = st.tabs([
+    ":material/chat: Ask Copilot", ":material/checklist: Today", ":material/monitoring: Portfolio", ":material/trending_up: Growth",
     ":material/apartment: Account",
 ])
 
@@ -359,7 +362,7 @@ with tab_ask:
             st.session_state["pending"] = picked
     render_chat()
     if not ready():
-        st.info(f"Add a {key_name} API key in the sidebar to chat. The Portfolio, Growth and Account tabs work without one.", icon=":material/key:")
+        st.info(f"Add a {key_name} API key in the sidebar to chat. The Today, Portfolio, Growth and Account tabs work without one.", icon=":material/key:")
 
 question = st.chat_input("Ask about an account or your portfolio...", disabled=not ready())
 pending = question or st.session_state.pop("pending", None)
@@ -629,3 +632,70 @@ with tab_account:
     with t4:
         for n in sorted(book.for_account(book.notes, aid), key=lambda n: n["date"], reverse=True):
             st.markdown(f"**{n['date']} · {n['type']}** ({n['author']})  \n{n['summary']}")
+
+# ---- Today -----------------------------------------------------------------
+# Rendered last in the script so the other tabs keep their element order; it shows as the second tab.
+CATEGORY_ICON = {"Meeting": ":material/event:", "Follow-up": ":material/reply:", "Support": ":material/support:",
+                 "Launch": ":material/rocket_launch:", "Renewal": ":material/autorenew:", "Relationship": ":material/handshake:",
+                 "Feedback": ":material/sentiment_dissatisfied:", "Growth": ":material/trending_up:",
+                 "Success plan": ":material/flag:"}
+
+with tab_today:
+    plan_day = st.columns([1, 3])[0].date_input("Plan for", value=AS_OF, key="today_date", format="YYYY-MM-DD",
+                             help="Defaults to the data's as-of date. Due dates and windows move with the day; health scores don't.")
+    plan = daily_plan(book, plan_day)
+    head_l, head_r = st.columns([3, 1], vertical_alignment="bottom")
+    head_l.markdown(f"### Your day: {plan_day:%A, %b} {plan_day.day}")
+    head_l.caption(plan["headline"])
+    if head_r.button("Brief me with Copilot", icon=":material/auto_awesome:", type="primary", width="stretch",
+                     disabled=not ready(), key="today_brief"):
+        st.session_state["pending"] = f"What should I do today ({plan_day:%b} {plan_day.day})? Give me my plan for the day."
+        st.toast("Working on it in the Ask Copilot tab", icon=":material/auto_awesome:")
+        st.rerun()
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Today", plan["counts"]["Today"], "must do", delta_color="off", delta_arrow="off", border=True)
+    c2.metric("This week", plan["counts"]["This week"], "within 7 days", delta_color="off", delta_arrow="off", border=True)
+    c3.metric("Coming up", plan["counts"]["Coming up"], "within 21 days", delta_color="off", delta_arrow="off", border=True)
+    c4.metric("ARR behind today's list", money(plan["arr_touched_today"]), "accounts touched today",
+              delta_color="off", delta_arrow="off", border=True)
+
+    st.subheader("Must do today")
+    today_items = [t for t in plan["tasks"] if t["when"] == "Today"]
+    if not today_items:
+        st.success("Nothing urgent today. Use the time for the This week list.", icon=":material/check_circle:")
+    for t in today_items:
+        with st.container(border=True):
+            left, right = st.columns([5, 1], vertical_alignment="center")
+            done = left.checkbox(f"**{t['action']}** · {t['account']}", key=f"done_{plan['date']}_{t['id']}")
+            left.caption(f"{CATEGORY_ICON.get(t['category'], '')} {t['category']} · {t['why']} · "
+                         f"evidence: {', '.join(t['evidence'])}" + (" · done" if done else ""))
+            if t["ask"] and right.button("Draft it", key=f"ask_{t['id']}", icon=":material/auto_awesome:",
+                                         disabled=not ready(), width="stretch"):
+                st.session_state["pending"] = t["ask"]
+                st.toast("Working on it in the Ask Copilot tab", icon=":material/auto_awesome:")
+                st.rerun()
+
+    for when in WHEN[1:]:
+        rows = [t for t in plan["tasks"] if t["when"] == when]
+        if not rows:
+            continue
+        st.subheader(when)
+        st.dataframe(
+            pd.DataFrame([{
+                "Account": t["account"], "Type": t["category"], "To do": t["action"], "Why": t["why"],
+                "Due": date.fromisoformat(t["due"]) if t["due"] else None, "ARR": t["arr"],
+                "Evidence": ", ".join(t["evidence"]),
+            } for t in rows]),
+            hide_index=True, width="stretch",
+            column_config={
+                "ARR": st.column_config.NumberColumn(format="dollar"),
+                "Due": st.column_config.DateColumn(format="MMM D"),
+                "To do": st.column_config.TextColumn(width="large"),
+                "Why": st.column_config.TextColumn(width="large"),
+            },
+        )
+
+    st.download_button("Download as a checklist (Markdown)", plan_markdown(plan, book.meta["vendor"]),
+                       file_name=f"csm-day-{plan['date']}.md", mime="text/markdown", icon=":material/download:")
+    st.caption(plan["method"])

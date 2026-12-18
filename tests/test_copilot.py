@@ -42,6 +42,7 @@ def test_every_tool_runs():
         "get_expansion_signals": {"account": "Meridian"}, "get_expansion_pipeline": {},
         "get_advocacy_profile": {"account": "Kestrel"},
         "get_advocacy_candidates": {"ask_type": "Reference call", "industry": "healthcare", "topic": "integrations"},
+        "get_daily_plan": {"date": "2026-12-09"},
     }
     assert set(calls) == {t["name"] for t in TOOL_DEFINITIONS}
     for name, args in calls.items():

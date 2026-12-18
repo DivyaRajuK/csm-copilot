@@ -1,0 +1,66 @@
+
+Your day: Tuesday, Dec 8 2026  (Orbitly (fictional), synthetic data)
+10 to do today, 16 this week, 11 coming up. Start with: Prep for the QBR tomorrow (Riverbend Health).
+ARR behind today's list: $764,000
+
+TODAY (10)
+------------------------------------------------------------------------------------------------------------------------
+[ ] D-01  Meeting      Riverbend Health           Prep for the QBR tomorrow
+                                             Attendees: Dana Whitfield (VP, Clinical Operations); Marcus Ellery (Directo  [meeting 2026-12-09]
+                                             Ask Copilot: "Prep me for the QBR with Riverbend Health on Dec 9"
+[ ] D-02  Follow-up    Lumen Ridge Insurance      Send Victor Han the revised success criteria in writing (claims cycle time -
+                                             Overdue by 56 days (due Oct 13); you promised this in note 2026-10-06  [TK-01, note 2026-10-06]
+[ ] D-03  Support      Juniper Ridge Credit Union Get an update on P1 T-5342 and send the customer a status note
+                                             Partial sync: loan accounts missing since 11/30; open 7 days  [T-5342]
+                                             Ask Copilot: "Draft a status update to Juniper Ridge Credit Union on T-5342"
+[ ] D-04  Follow-up    Halcyon Logistics          Get a first meeting with interim VP Reggie Tan
+                                             Overdue by 27 days (due Nov 11); you promised this in note 2026-11-04  [TK-02, note 2026-11-04]
+[ ] D-05  Follow-up    Willow & Finch Legal       Follow up with Patrick Finch on the matter-profitability template
+                                             Overdue by 104 days (due Aug 26); you promised this in note 2026-08-12  [TK-06, note 2026-08-12]
+[ ] D-06  Renewal      Halcyon Logistics          Work the save plan ahead of the Jan 31 renewal (54 days)
+                                             Red 36/100. Seat utilization 54% (97/180) in 2026-11; MAU -25% over the las  [OPP-903, health 36]
+                                             Ask Copilot: "Build me a save plan for the Halcyon Logistics renewal"
+[ ] D-07  Renewal      Saltwater Media            Work the save plan ahead of the Jan 15 renewal (38 days)
+                                             Yellow 56/100. Seat utilization 68% (61/90) in 2026-11; MAU -5% over the la  [OPP-906, health 56]
+                                             Ask Copilot: "Build me a save plan for the Saltwater Media renewal"
+[ ] D-08  Follow-up    Juniper Ridge Credit Union Send Owen Pratt the executive-level remediation plan he asked for
+                                             Overdue by 3 days (due Dec 5); you promised this in note 2026-11-30  [TK-03, note 2026-11-30]
+[ ] D-09  Follow-up    Riverbend Health           Finish the ROI one-pager Dana wants to show CFO Gwen Halloway at the QBR
+                                             Due today; you promised this in note 2026-11-18  [TK-04, note 2026-11-18]
+[ ] D-10  Launch       Copperleaf Retail Group    Unblock M-0404 POS sales data integration
+                                             Customer IT has not provisioned POS export credentials; IT change freeze un  [M-0404, T-5455]
+                                             Ask Copilot: "Draft the escalation for Copperleaf Retail Group's POS sales data integration blocker"
+
+THIS WEEK (16)
+------------------------------------------------------------------------------------------------------------------------
+[ ] D-11  Support      Riverbend Health           Push support for a fix date on P2 T-5101
+[ ] D-12  Meeting      Juniper Ridge Credit Union Prep for the Escalation review on Fri Dec 11
+[ ] D-13  Renewal      Juniper Ridge Credit Union Work the save plan ahead of the Feb 15 renewal (69 days)
+[ ] D-14  Meeting      Sable Creek Dental Partner Prep for the Onboarding kickoff on Tue Dec 15
+[ ] D-15  Renewal      Willow & Finch Legal       Work the save plan ahead of the Apr 30 renewal (143 days)
+[ ] D-16  Support      Juniper Ridge Credit Union Check progress on P2 T-5345
+[ ] D-17  Follow-up    Riverbend Health           Confirm the T-5101 fix path with Priya (Orbitly quarantine queue or upstream
+[ ] D-18  Follow-up    Copperleaf Retail Group    Ask Carla Jimenez to escalate the POS credentials to her CIO before the chan
+[ ] D-19  Renewal      Riverbend Health           Open the renewal conversation (Mar 31, 113 days out)
+[ ] D-20  Follow-up    Saltwater Media            Send Jules and Mia a workflow automation value recap before they decide on t
+[ ] D-21  Follow-up    Sable Creek Dental Partner Ask Renee Okafor to name an IT contact for the practice management system co
+[ ] D-22  Relationship Granite Peak Energy        Check in with Victor Ames (Director, Grid Analytics)
+[ ] D-23  Relationship Larkspur University        Check in with Dr. Helen Osei (Associate Provost, Analytics)
+[ ] D-24  Growth       Kestrel Aerospace Supply   Brief the AE on ~$26,700 of new expansion not in CRM
+[ ] D-25  Growth       Tallgrass Manufacturing    Brief the AE on ~$58,630 of new expansion not in CRM
+[ ] D-26  Growth       Bluefin Hospitality        Brief the AE on ~$2,800 of new expansion not in CRM
+
+COMING UP (11)
+------------------------------------------------------------------------------------------------------------------------
+[ ] D-27  Launch       Lumen Ridge Insurance      Make sure M-1404 Fraud-referral dashboards configured lands by Dec 18
+[ ] D-28  Launch       Lumen Ridge Insurance      Make sure M-1405 Success metric baseline captured lands by Dec 18
+[ ] D-29  Follow-up    Juniper Ridge Credit Union Confirm the schema-change detector shipped and tell Sasha Kim
+[ ] D-30  Renewal      Kestrel Aerospace Supply   Get the renewal paperwork out (Mar 1)
+[ ] D-31  Launch       Sable Creek Dental Partner Make sure M-1302 Success criteria confirmed in writing lands by Dec 19
+[ ] D-32  Renewal      Bluefin Hospitality        Get the renewal paperwork out (Feb 28)
+[ ] D-33  Support      Copperleaf Retail Group    Close out or escalate P3 T-5422
+[ ] D-34  Success plan Riverbend Health           Agree a recovery step for 1 off-track objective
+[ ] D-35  Success plan Halcyon Logistics          Agree a recovery step for 2 off-track objectives
+[ ] D-36  Success plan Juniper Ridge Credit Union Agree a recovery step for 2 off-track objectives
+[ ] D-37  Success plan Copperleaf Retail Group    Agree a recovery step for 1 off-track objective
+

@@ -96,6 +96,13 @@ send the reference contact. Use get_advocacy_candidates with the prospect's indu
 Case study outline: challenge, solution, results (every number cited from the data), a draft pull quote marked \
 "for customer approval", and a list of questions for the customer to fill the gaps. Flag logo rights first.
 
+Daily plan ("what should I do today?", "plan my week", a morning briefing): call get_daily_plan, which ranks \
+the work in code. Lead with one line on the day; then "Must do today" (the Today items, most important first, each \
+with the action, the account, why it matters and its evidence); "This week" grouped by account; "Can wait" as a short \
+list. Point out where several items stack on one account (that account needs a single plan, not five tasks), and any \
+item you would move up or down and why. Suggest a rough order for the day (meeting prep and anything due before a \
+meeting first). Close by offering to draft the first one or two, using the item's ask.
+
 Client-facing drafts (emails, exec summaries, success plans): written to the customer, warm and concise, \
 no internal jargon, no health scores or internal risk language, and no promises the data doesn't support.
 

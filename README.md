@@ -54,6 +54,7 @@ whether the launch is on track instead. Once they go live, the usage-based score
 
 | Ask | What you get |
 |---|---|
+| Your day | One ranked to-do list each morning: meeting prep, overdue follow-ups you promised in a note, P1 tickets, blocked launches, save plays for at-risk renewals, quiet exec sponsors, NPS detractors, expansion to hand the AE. Today, this week, coming up, each with its evidence and a one-click draft |
 | QBR prep | Bottom line, value delivered vs. the success plan, risks to handle in the room, the expansion conversation, a timed agenda, questions to ask, and a follow-up email |
 | Portfolio risk | ARR at risk, a ranked table, and per account: evidence, save play, owner, next step this week |
 | Renewals | Who renews in the next N days, health, CRM stage and commercial red flags |
@@ -70,7 +71,7 @@ whether the launch is on track instead. Once they go live, the usage-based score
 ## How it works
 
 ```
- you ──ask──▶  Claude / Gemini / GPT    ──tool calls──▶ 13 read-only data tools
+ you ──ask──▶  Claude / Gemini / GPT    ──tool calls──▶ 18 read-only data tools
                     ▲      reasons,                          │
                     │      cites, drafts                     ▼
                     └──────── JSON results ◀──── synthetic book of business (csv/json)
@@ -86,7 +87,8 @@ whether the launch is on track instead. Once they go live, the usage-based score
 * **Tools** ([`csm_copilot/tools.py`](csm_copilot/tools.py)): `get_account_brief` (one call, everything about one account), `list_accounts`, `get_account_snapshot`,
   `get_usage_trends`, `get_support_tickets`, `get_customer_feedback`, `get_stakeholder_map`,
   `get_activity_notes`, `get_upcoming_renewals`, `get_portfolio_risk`, plus the lifecycle add-on:
-  `get_sales_handoff`, `get_launch_plan`, `get_launch_risk`. Each returns compact JSON with source IDs
+  `get_sales_handoff`, `get_launch_plan`, `get_launch_risk`, the growth add-on, and `get_daily_plan` (the day's
+  ranked to-do list). Each returns compact JSON with source IDs
   so the model can cite `[T-5101]`, `[note 2026-11-18]`, `[M-0404]` or `[handoff CM-2]`.
 * **Health model** ([`csm_copilot/health.py`](csm_copilot/health.py)): computed in code, not by the LLM,
   so the numbers are deterministic and defensible in a forecast call.
@@ -221,6 +223,7 @@ python -m csm_copilot --health        # portfolio health table
 python -m csm_copilot --launch        # launches in onboarding and implementation
 python -m csm_copilot --expansion     # expansion pipeline and contraction risks
 python -m csm_copilot --advocates     # who to ask for a review, reference or case study
+python -m csm_copilot --today         # your to-do list for the day (add --date 2026-12-10 for another day)
 pytest                                # offline tests: agent loops, tools, health model, web app
 
 # With Claude:
@@ -245,17 +248,23 @@ Answers print to the terminal and are saved as Markdown in `outputs/`.
 streamlit run app.py
 ```
 
-Opens at http://localhost:8501 with four views:
+Opens at http://localhost:8501 with five views:
 
 * **Ask Copilot**: chat with the agent, pick Claude, Gemini or ChatGPT in the sidebar, see which data tools it used,
   and download any answer as Markdown. Suggested asks get you started.
+* **Today**: your to-do list for the day. "Must do today" items as a checklist, each with why, evidence and a
+  **Draft it** button that hands the ready-made ask to Copilot; then This week and Coming up, a date picker to
+  plan another day, **Brief me with Copilot**, and a Markdown checklist download.
+
+  ![The Today view](docs/ui-today.png)
+
 * **Portfolio**: book ARR, ARR at risk, renewals in the next 90 days, the health table and ARR by tier.
 * **Growth**: the expansion pipeline (gate, readiness, signals, estimated new ARR vs ARR in CRM, contraction
   risks) and the advocate bench (best ask and contact per account, and the guardrail that applies).
 * **Account**: one account in depth, with health drivers, score breakdown, usage trend, feature adoption,
   stakeholders, tickets, NPS verbatims and notes, plus a one-click "Prep my QBR with Copilot".
 
-Portfolio, Growth and Account work without an API key. For chat, paste a key in the sidebar and click **Save key**.
+Today, Portfolio, Growth and Account work without an API key. For chat, paste a key in the sidebar and click **Save key**.
 It's saved on your computer only, in `~/.config/csm-copilot/keys.json` (outside the repo, readable only by
 you), so it's there next time, and the CLI uses it too. Manage or remove saved keys under **Settings**.
 A key already set in your environment takes precedence.
@@ -285,6 +294,7 @@ order Claude, Gemini, OpenAI.
 * [`examples/launch-health.txt`](examples/launch-health.txt): the Launch Health table
 * [`examples/expansion-pipeline.txt`](examples/expansion-pipeline.txt) and
   [`examples/advocates.txt`](examples/advocates.txt): the growth tables
+* [`examples/today.txt`](examples/today.txt): the daily to-do list
 * Live agent runs (QBR brief, risk review, save plan + email): generate them with
   `python scripts/run_examples.py` (add `--provider gemini` or `--provider openai` for the other engines),
   which writes them to `examples/`.
@@ -298,6 +308,8 @@ order Claude, Gemini, OpenAI.
 * **Keep a human in the loop**: the agent drafts, the CSM sends. Nothing customer-facing goes out
   automatically.
 * **Add a weekly run** that posts the risk review to the team channel every Monday before forecast.
+* **Send the daily plan every morning** (email or Slack DM at 8 AM), and write completed items back to the CRM
+  as closed tasks so tomorrow's list starts clean.
 
 ## Project layout
 
@@ -306,10 +318,11 @@ csm_copilot/
   agent.py      tool-use loop on the Claude API + provider switch
   gemini_agent.py  the same loop on the Gemini API
   openai_agent.py  the same loop on the OpenAI Responses API
-  tools.py      17 read-only tools + JSON schemas
+  tools.py      18 read-only tools + JSON schemas
   settings.py   saved API keys (~/.config/csm-copilot, never in the repo)
   health.py     rules-based account health + Launch Health
   growth.py     Expansion Readiness + Advocacy Readiness, gates and guardrails
+  today.py      the daily plan: one ranked to-do list across the whole book
   prompts.py    system prompt (the CSM playbook)
   data.py       loads ./data
   __main__.py   CLI
