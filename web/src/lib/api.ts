@@ -1,6 +1,6 @@
 import { QueryClient, useQuery } from '@tanstack/react-query'
 import type {
-  AccountDetail, AccountScore, Advocacy, DailyPlan, ExpansionView, Meta, Portfolio, SourceRecord,
+  AccountDetail, AccountScore, BenchRow, DailyPlan, ExpansionView, Meta, Portfolio, SourceRecord,
 } from './types'
 
 export class ApiError extends Error {
@@ -48,6 +48,6 @@ export const useToday = (date?: string) =>
   })
 export const useExpansion = () => useQuery({ queryKey: ['expansion'], queryFn: () => get<ExpansionView>('/api/growth/expansion') })
 export const useAdvocates = () =>
-  useQuery({ queryKey: ['advocates'], queryFn: () => get<{ rows: (Advocacy & { slug: string })[] }>('/api/growth/advocates').then((r) => r.rows) })
+  useQuery({ queryKey: ['advocates'], queryFn: () => get<{ rows: BenchRow[] }>('/api/growth/advocates').then((r) => r.rows) })
 export const fetchSource = (ref: string, account?: string) =>
   get<SourceRecord>(`/api/sources/${encodeURIComponent(ref)}${account ? `?account=${encodeURIComponent(account)}` : ''}`)

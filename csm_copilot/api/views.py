@@ -160,11 +160,29 @@ def today_view(book: BookOfBusiness, day: date) -> dict:
 def expansion_view(book: BookOfBusiness) -> dict:
     rows = [r for r in _pipeline(book) if r["gate"] != "Not live"]
     contraction = [{"name": r["name"], "slug": r["slug"], **c} for r in rows for c in r["contraction"]]
-    return {"rows": rows, "contraction": contraction}
+
+    def gate_total(gate: str) -> dict:
+        hits = [r for r in rows if r["gate"] == gate]
+        return {"new_arr": sum(r["est_new_arr"] for r in hits), "accounts": len(hits)}
+
+    totals = {"ready": gate_total("Ready"), "nurture": gate_total("Nurture"), "crm_arr": sum(r["crm_arr"] for r in rows)}
+    return {"rows": rows, "contraction": contraction, "totals": totals}
+
+
+def _bench_summary(r: dict) -> dict:
+    """The one line the advocate bench shows per account (same rules as the Streamlit table)."""
+    best = r["best"]
+    if best:
+        return {"ask": best["ask"], "contact": best["contact"], "readiness": best["readiness"],
+                "guardrail": "; ".join(r["guardrails"])}
+    reasons = r["excluded_because"] or [
+        next((c["not_eligible_because"][0] for c in r["contacts"] if c["not_eligible_because"]), "")]
+    return {"ask": "Not now" if r["excluded_because"] else "Nurture", "contact": None, "readiness": 0,
+            "guardrail": reasons[0]}
 
 
 def advocates_view(book: BookOfBusiness) -> dict:
-    return {"rows": [{**r, "slug": slugify(r["name"])} for r in advocacy_bench(book)]}
+    return {"rows": [{**r, "slug": slugify(r["name"]), "summary": _bench_summary(r)} for r in advocacy_bench(book)]}
 
 
 def resolve_source(book: BookOfBusiness, ref: str, account_slug: str | None = None) -> dict | None:

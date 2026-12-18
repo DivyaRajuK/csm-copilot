@@ -3,6 +3,7 @@ import { AppShell } from '@/components/shell/AppShell'
 import { CopilotProvider } from '@/copilot/CopilotProvider'
 import { AccountPage } from '@/pages/AccountPage'
 import { AccountsPage } from '@/pages/AccountsPage'
+import { GrowthPage } from '@/pages/GrowthPage'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder } from '@/pages/Placeholder'
 import { PortfolioPage } from '@/pages/PortfolioPage'
@@ -32,7 +33,7 @@ export const router = createBrowserRouter([
           { path: 'portfolio', element: <PortfolioPage /> },
           { path: 'accounts', element: <AccountsPage /> },
           { path: 'accounts/:slug', element: <AccountPage /> },
-          { path: 'growth', element: <Placeholder title="Growth" /> },
+          { path: 'growth', element: <GrowthPage /> },
           { path: 'copilot', element: <Placeholder title="Copilot" /> },
           { path: '*', element: <NotFound /> },
         ],

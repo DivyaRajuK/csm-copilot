@@ -95,6 +95,23 @@ def test_growth(client):
     assert client.get("/api/growth/advocates").json()["rows"]
 
 
+def test_growth_totals_and_bench_summary(client):
+    e = client.get("/api/growth/expansion").json()
+    rows = e["rows"]
+    t = e["totals"]
+    assert t["ready"]["new_arr"] == sum(r["est_new_arr"] for r in rows if r["gate"] == "Ready")
+    assert t["ready"]["accounts"] == sum(r["gate"] == "Ready" for r in rows)
+    assert t["nurture"]["new_arr"] == sum(r["est_new_arr"] for r in rows if r["gate"] == "Nurture")
+    assert t["crm_arr"] == sum(r["crm_arr"] for r in rows)
+    bench = {r["name"]: r for r in client.get("/api/growth/advocates").json()["rows"]}
+    m = bench["Meridian Biotech"]["summary"]
+    assert (m["ask"], m["contact"], m["readiness"]) == ("Case study", "Ingrid Solberg", 100)
+    assert m["guardrail"].startswith("Expansion deal OPP-905 is open")
+    h = bench["Halcyon Logistics"]["summary"]
+    assert (h["ask"], h["contact"], h["readiness"]) == ("Not now", None, 0)
+    assert h["guardrail"] == "Account is Red and at risk"
+
+
 def test_sources(client):
     t = client.get("/api/sources/T-5101").json()
     assert t["kind"] == "ticket" and t["record"]["ticket_id"] == "T-5101"

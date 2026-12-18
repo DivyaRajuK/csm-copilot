@@ -205,6 +205,13 @@ export interface Advocacy {
   contacts: AdvocacyContact[]
 }
 
+export interface BenchRow extends Advocacy {
+  slug: string
+  segment: string
+  industry: string
+  summary: { ask: string; contact: string | null; readiness: number; guardrail: string }
+}
+
 export interface AccountDetail {
   account: Account
   slug: string
@@ -254,6 +261,7 @@ export interface DailyPlan {
 
 export interface ExpansionView {
   rows: ExpansionRow[]
+  totals: { ready: { new_arr: number; accounts: number }; nurture: { new_arr: number; accounts: number }; crm_arr: number }
   contraction: (Contraction & { name: string; slug: string })[]
 }
 

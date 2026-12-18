@@ -4,10 +4,10 @@ import { Link } from 'react-router'
 import { type Column, SortableTable } from '@/components/SortableTable'
 import { TierBadge } from '@/components/TierBadge'
 import { pick } from '@/components/accountColumns'
-import { GateBadge } from '@/components/GateBadge'
+import { EXPANSION_COLUMNS } from '@/components/growth/ExpansionTable'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { money, pct, shortDate } from '@/lib/format'
-import type { AccountScore, ExpansionRow, Portfolio, RenewingAccount } from '@/lib/types'
+import type { AccountScore, Portfolio, RenewingAccount } from '@/lib/types'
 
 export type KpiKind = keyof Portfolio['kpis']
 
@@ -45,33 +45,6 @@ function Drivers({ a }: { a: AccountScore }) {
     </ul>
   )
 }
-
-export const EXPANSION_COLUMNS: Column<ExpansionRow>[] = [
-  {
-    key: 'name', header: 'Account', sortBy: 'name', className: 'min-w-44',
-    cell: (r) => <Link to={`/app/accounts/${r.slug}`} className="font-medium hover:underline">{r.name}</Link>,
-  },
-  { key: 'gate', header: 'Gate', sortBy: 'gate', cell: (r) => <GateBadge gate={r.gate} /> },
-  { key: 'score', header: 'Readiness', sortBy: 'score', align: 'right', cell: (r) => r.score ?? 0 },
-  { key: 'health', header: 'Health', sortBy: 'health', align: 'right', cell: (r) => r.health },
-  { key: 'arr', header: 'ARR', sortBy: 'arr', align: 'right', cell: (r) => money(r.arr) },
-  { key: 'new', header: 'New ARR (est.)', sortBy: 'est_new_arr', align: 'right', cell: (r) => money(r.est_new_arr) },
-  { key: 'crm', header: 'In CRM', sortBy: 'crm_arr', align: 'right', cell: (r) => money(r.crm_arr) },
-  {
-    key: 'signals', header: 'Signals', className: 'min-w-72 whitespace-normal',
-    cell: (r) => (
-      <ul className="space-y-0.5">
-        {r.signals.map((s) => (
-          <li key={s.type}>
-            <span className="font-medium">{s.type}:</span> {s.motion}
-            {s.in_crm && <span className="text-muted-foreground"> ({s.in_crm})</span>}
-          </li>
-        ))}
-      </ul>
-    ),
-  },
-  { key: 'next', header: 'Next step', className: 'min-w-64 whitespace-normal text-muted-foreground', cell: (r) => r.gate_reason },
-]
 
 function Body({ kind, p }: { kind: KpiKind; p: Portfolio }) {
   const total = p.total_arr
