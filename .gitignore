@@ -7,3 +7,6 @@ outputs/*
 !outputs/.gitkeep
 .agents/
 .claude/
+web/node_modules/
+web/dist/
+.superpowers/
