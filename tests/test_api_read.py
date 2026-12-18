@@ -31,6 +31,10 @@ def test_portfolio_numbers(client):
     assert p["kpis"]["accounts_at_risk"]["value"] == 5
     assert {a["name"] for a in p["renewing"]} == {a["name"] for a in p["accounts"] if 0 <= a["days_to_renewal"] <= 90}
     assert all(r["gate"] in {"Ready", "Nurture"} for r in p["expansion"])
+    assert p["kpis"]["expansion"]["sublabel"] == "new, $78,000 in CRM"
+    assert sum(r["arr"] for r in p["arr_by_segment"]) == 1_534_000
+    assert [r["tier"] for r in p["arr_by_tier"]] == sorted([r["tier"] for r in p["arr_by_tier"]], key=lambda t: -next(x["arr"] for x in p["arr_by_tier"] if x["tier"] == t))
+    assert sum(r["arr"] for r in p["arr_by_tier"]) == 1_534_000
 
 
 def test_trap_scores(client):

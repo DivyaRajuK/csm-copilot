@@ -98,6 +98,8 @@ export interface ExpansionRow {
 
 export interface Portfolio {
   total_arr: number
+  arr_by_segment: { segment: string; arr: number }[]
+  arr_by_tier: { tier: Tier; arr: number }[]
   accounts: AccountScore[]
   renewing: RenewingAccount[]
   expansion: ExpansionRow[]

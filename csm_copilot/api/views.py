@@ -62,6 +62,14 @@ def _pipeline(book: BookOfBusiness) -> list[dict]:
     return [{**r, "slug": slugify(r["name"])} for r in expansion_pipeline(book)]
 
 
+def _arr_by(rows: list[dict], key: str) -> list[dict]:
+    """ARR summed by one field, largest first, as [{key: value, "arr": n}]."""
+    sums: dict[str, int] = {}
+    for r in rows:
+        sums[r[key]] = sums.get(r[key], 0) + r["arr"]
+    return [{key: k, "arr": v} for k, v in sorted(sums.items(), key=lambda kv: -kv[1])]
+
+
 def portfolio_view(book: BookOfBusiness) -> dict:
     rows = accounts_view(book)["accounts"]
     total = sum(a["arr"] for a in book.accounts)
@@ -78,6 +86,8 @@ def portfolio_view(book: BookOfBusiness) -> dict:
     n = len(book.accounts)
     return {
         "total_arr": total,
+        "arr_by_segment": _arr_by(rows, "segment"),
+        "arr_by_tier": _arr_by(rows, "tier"),
         "accounts": rows,
         "renewing": renewing,
         "expansion": pipe,
@@ -87,7 +97,7 @@ def portfolio_view(book: BookOfBusiness) -> dict:
             "accounts_at_risk": {"value": len(risky), "label": "Accounts at risk", "sublabel": f"of {n}"},
             "renewing_90": {"value": sum(r["arr"] for r in renewing), "label": "Renewing in 90 days",
                             "sublabel": f"{len(renewing)} accounts"},
-            "expansion": {"value": new_arr, "label": "Expansion pipeline", "sublabel": f"new · ${crm_arr:,} in CRM",
+            "expansion": {"value": new_arr, "label": "Expansion pipeline", "sublabel": f"new, ${crm_arr:,} in CRM",
                           "crm_arr": crm_arr},
         },
     }

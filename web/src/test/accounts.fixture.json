@@ -1,0 +1,588 @@
+[
+ {
+  "account_id": "ACC-004",
+  "name": "Copperleaf Retail Group",
+  "stage": "Implementation",
+  "model": "Launch health",
+  "arr": 72000,
+  "renewal": "2027-06-30",
+  "days_to_renewal": 204,
+  "score": 35,
+  "tier": "Red",
+  "at_risk": true,
+  "components": {
+   "schedule": "0/25",
+   "milestones": "0/20",
+   "blockers": "10/20",
+   "engagement": "10/20",
+   "scope": "15/15"
+  },
+  "positive_drivers": [
+   "Success criteria confirmed at kickoff"
+  ],
+  "negative_drivers": [
+   "Forecast go-live 2027-02-12 vs 2026-09-30 agreed at kickoff (slipped 135 days)",
+   "3/7 milestones done that the baseline plan had due by 2026-12-08; late: M-0404 POS sales data integration, M-0405 Train-the-trainer program for regional leads, M-0406 Rollout to all 150 store managers, M-0407 Go-live sign-off",
+   "Blocked 41 days, customer-owned: M-0404 POS sales data integration (Customer IT has not provisioned POS export credentials; IT change freeze until 2027-01-06)",
+   "Exec sponsor quiet: Carla Jimenez, last touch 49 days ago",
+   "No IT/security contact on the stakeholder map",
+   "No implementation sync in the last 14 days"
+  ],
+  "commercial_flags": [
+   "Go-live slip leaves 138 days of live use before renewal"
+  ],
+  "expansion_signals": [],
+  "launch": {
+   "stage": "Implementation",
+   "contract_signed": "2026-06-20",
+   "kickoff": "2026-07-15",
+   "baseline_go_live": "2026-09-30",
+   "forecast_go_live": "2027-02-12",
+   "actual_go_live": null,
+   "first_value_date": "2026-09-02",
+   "go_live_slip_days": 135,
+   "days_to_forecast_go_live": 66,
+   "first_value_target_date": "2026-08-29",
+   "days_to_first_value": 49,
+   "first_value_on_time": false
+  },
+  "slug": "copperleaf-retail-group",
+  "segment": "Mid-Market",
+  "industry": "Retail",
+  "plan": "Growth",
+  "seats": 150
+ },
+ {
+  "account_id": "ACC-002",
+  "name": "Halcyon Logistics",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 142000,
+  "renewal": "2027-01-31",
+  "days_to_renewal": 54,
+  "score": 36,
+  "tier": "Red",
+  "at_risk": true,
+  "components": {
+   "adoption": "10/25",
+   "trend": "0/20",
+   "breadth": "6/10",
+   "support": "15/15",
+   "sentiment": "5/15",
+   "relationship": "0/15"
+  },
+  "positive_drivers": [
+   "3/5 product areas adopted (>=25% of users): dashboards, integrations, mobile; low: workflow_automation, ai_insights",
+   "No open high-priority tickets"
+  ],
+  "negative_drivers": [
+   "Seat utilization 54% (97/180) in 2026-11",
+   "MAU -25% over the last 3 months (129 -> 97)",
+   "Average NPS score 5.5 across 2 responses",
+   "No active champion",
+   "No active executive sponsor",
+   "No executive contact in the last 60 days",
+   "Departed: Tom Brennick (VP, Operations, champion), departed 2026-10-03"
+  ],
+  "commercial_flags": [
+   "Renewal in 54 days (2027-01-31)",
+   "Renewal opportunity marked At risk in CRM"
+  ],
+  "expansion_signals": [],
+  "slug": "halcyon-logistics",
+  "segment": "Enterprise",
+  "industry": "Logistics & freight",
+  "plan": "Enterprise",
+  "seats": 180
+ },
+ {
+  "account_id": "ACC-011",
+  "name": "Willow & Finch Legal",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 36000,
+  "renewal": "2027-04-30",
+  "days_to_renewal": 143,
+  "score": 42,
+  "tier": "Red",
+  "at_risk": true,
+  "components": {
+   "adoption": "10/25",
+   "trend": "8/20",
+   "breadth": "4/10",
+   "support": "15/15",
+   "sentiment": "5/15",
+   "relationship": "0/15"
+  },
+  "positive_drivers": [
+   "No open high-priority tickets"
+  ],
+  "negative_drivers": [
+   "Seat utilization 62% (28/45) in 2026-11",
+   "MAU -3% over the last 3 months (29 -> 28)",
+   "2/5 product areas adopted (>=25% of users): dashboards, ai_insights; low: workflow_automation, integrations, mobile",
+   "Average NPS score 6.0 across 1 responses",
+   "No active champion",
+   "No active executive sponsor",
+   "No executive contact in the last 60 days"
+  ],
+  "commercial_flags": [],
+  "expansion_signals": [],
+  "slug": "willow-finch-legal",
+  "segment": "SMB",
+  "industry": "Legal services",
+  "plan": "Starter",
+  "seats": 45
+ },
+ {
+  "account_id": "ACC-003",
+  "name": "Juniper Ridge Credit Union",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 96000,
+  "renewal": "2027-02-15",
+  "days_to_renewal": 69,
+  "score": 54,
+  "tier": "Red",
+  "at_risk": true,
+  "components": {
+   "adoption": "18/25",
+   "trend": "15/20",
+   "breadth": "6/10",
+   "support": "0/15",
+   "sentiment": "0/15",
+   "relationship": "15/15"
+  },
+  "positive_drivers": [
+   "Seat utilization 80% (96/120) in 2026-11",
+   "MAU +1% over the last 3 months (95 -> 96)",
+   "3/5 product areas adopted (>=25% of users): dashboards, workflow_automation, integrations; low: ai_insights, mobile",
+   "Active champion: Ben Adeyemi"
+  ],
+  "negative_drivers": [
+   "Support: 1 open P1, 1 open P2, 3 P1s in last 60 days",
+   "Average NPS score 5.0 across 2 responses",
+   "Executive detractor: Owen Pratt (COO)"
+  ],
+  "commercial_flags": [
+   "Renewal in 69 days (2027-02-15)",
+   "Customer evaluating alternatives",
+   "Renewal opportunity marked At risk in CRM"
+  ],
+  "expansion_signals": [],
+  "slug": "juniper-ridge-credit-union",
+  "segment": "Mid-Market",
+  "industry": "Financial services",
+  "plan": "Growth",
+  "seats": 120
+ },
+ {
+  "account_id": "ACC-006",
+  "name": "Saltwater Media",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 64000,
+  "renewal": "2027-01-15",
+  "days_to_renewal": 38,
+  "score": 56,
+  "tier": "Yellow",
+  "at_risk": true,
+  "components": {
+   "adoption": "10/25",
+   "trend": "8/20",
+   "breadth": "6/10",
+   "support": "15/15",
+   "sentiment": "10/15",
+   "relationship": "7/15"
+  },
+  "positive_drivers": [
+   "3/5 product areas adopted (>=25% of users): dashboards, integrations, mobile; low: workflow_automation, ai_insights",
+   "No open high-priority tickets",
+   "Average NPS score 7.0 across 1 responses"
+  ],
+  "negative_drivers": [
+   "Seat utilization 68% (61/90) in 2026-11",
+   "MAU -5% over the last 3 months (64 -> 61)",
+   "No active champion"
+  ],
+  "commercial_flags": [
+   "Renewal in 38 days (2027-01-15)",
+   "Budget cut mentioned",
+   "Downgrade discussed"
+  ],
+  "expansion_signals": [],
+  "slug": "saltwater-media",
+  "segment": "Mid-Market",
+  "industry": "Media & publishing",
+  "plan": "Growth",
+  "seats": 90
+ },
+ {
+  "account_id": "ACC-008",
+  "name": "Larkspur University",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 124000,
+  "renewal": "2027-05-31",
+  "days_to_renewal": 174,
+  "score": 60,
+  "tier": "Yellow",
+  "at_risk": false,
+  "components": {
+   "adoption": "10/25",
+   "trend": "0/20",
+   "breadth": "10/10",
+   "support": "15/15",
+   "sentiment": "10/15",
+   "relationship": "15/15"
+  },
+  "positive_drivers": [
+   "5/5 product areas adopted (>=25% of users): dashboards, workflow_automation, integrations, ai_insights, mobile",
+   "No open high-priority tickets",
+   "Average NPS score 8.0 across 1 responses",
+   "Active champion: Dr. Helen Osei"
+  ],
+  "negative_drivers": [
+   "Seat utilization 57% (172/300) in 2026-11",
+   "MAU -16% over the last 3 months (205 -> 172)"
+  ],
+  "commercial_flags": [],
+  "expansion_signals": [],
+  "slug": "larkspur-university",
+  "segment": "Enterprise",
+  "industry": "Higher education",
+  "plan": "Enterprise",
+  "seats": 300
+ },
+ {
+  "account_id": "ACC-010",
+  "name": "Granite Peak Energy",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 158000,
+  "renewal": "2027-09-30",
+  "days_to_renewal": 296,
+  "score": 78,
+  "tier": "Green",
+  "at_risk": false,
+  "components": {
+   "adoption": "18/25",
+   "trend": "15/20",
+   "breadth": "8/10",
+   "support": "15/15",
+   "sentiment": "10/15",
+   "relationship": "12/15"
+  },
+  "positive_drivers": [
+   "Seat utilization 78% (156/200) in 2026-11",
+   "MAU +1% over the last 3 months (155 -> 156)",
+   "4/5 product areas adopted (>=25% of users): dashboards, workflow_automation, integrations, ai_insights; low: mobile",
+   "No open high-priority tickets",
+   "Average NPS score 8.0 across 1 responses",
+   "Active champion: Kim Le"
+  ],
+  "negative_drivers": [
+   "No executive contact in the last 60 days"
+  ],
+  "commercial_flags": [],
+  "expansion_signals": [],
+  "slug": "granite-peak-energy",
+  "segment": "Enterprise",
+  "industry": "Energy & utilities",
+  "plan": "Enterprise",
+  "seats": 200
+ },
+ {
+  "account_id": "ACC-007",
+  "name": "Tallgrass Manufacturing",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 88000,
+  "renewal": "2027-04-30",
+  "days_to_renewal": 143,
+  "score": 81,
+  "tier": "Green",
+  "at_risk": false,
+  "components": {
+   "adoption": "18/25",
+   "trend": "15/20",
+   "breadth": "8/10",
+   "support": "15/15",
+   "sentiment": "10/15",
+   "relationship": "15/15"
+  },
+  "positive_drivers": [
+   "Seat utilization 79% (87/110) in 2026-11",
+   "MAU +1% over the last 3 months (86 -> 87)",
+   "4/5 product areas adopted (>=25% of users): dashboards, workflow_automation, integrations, mobile; low: ai_insights",
+   "No open high-priority tickets",
+   "Average NPS score 8.0 across 1 responses",
+   "Active champion: Rob Delgado"
+  ],
+  "negative_drivers": [],
+  "commercial_flags": [],
+  "expansion_signals": [],
+  "slug": "tallgrass-manufacturing",
+  "segment": "Mid-Market",
+  "industry": "Manufacturing",
+  "plan": "Growth",
+  "seats": 110
+ },
+ {
+  "account_id": "ACC-009",
+  "name": "Bluefin Hospitality",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 28000,
+  "renewal": "2027-02-28",
+  "days_to_renewal": 82,
+  "score": 82,
+  "tier": "Green",
+  "at_risk": false,
+  "components": {
+   "adoption": "25/25",
+   "trend": "15/20",
+   "breadth": "4/10",
+   "support": "15/15",
+   "sentiment": "15/15",
+   "relationship": "8/15"
+  },
+  "positive_drivers": [
+   "Seat utilization 88% (35/40) in 2026-11",
+   "MAU +3% over the last 3 months (34 -> 35)",
+   "No open high-priority tickets",
+   "Average NPS score 9.0 across 1 responses",
+   "Active champion: Rosa Lindgren"
+  ],
+  "negative_drivers": [
+   "2/5 product areas adopted (>=25% of users): dashboards, mobile; low: workflow_automation, integrations, ai_insights",
+   "No active executive sponsor",
+   "No executive contact in the last 60 days"
+  ],
+  "commercial_flags": [
+   "Renewal in 82 days (2027-02-28)"
+  ],
+  "expansion_signals": [],
+  "slug": "bluefin-hospitality",
+  "segment": "SMB",
+  "industry": "Hospitality",
+  "plan": "Starter",
+  "seats": 40
+ },
+ {
+  "account_id": "ACC-014",
+  "name": "Lumen Ridge Insurance",
+  "stage": "Implementation",
+  "model": "Launch health",
+  "arr": 168000,
+  "renewal": "2027-09-30",
+  "days_to_renewal": 296,
+  "score": 84,
+  "tier": "Green",
+  "at_risk": false,
+  "components": {
+   "schedule": "25/25",
+   "milestones": "20/20",
+   "blockers": "20/20",
+   "engagement": "12/20",
+   "scope": "7/15"
+  },
+  "positive_drivers": [
+   "Forecast go-live 2027-01-29 vs 2027-01-29 agreed at kickoff",
+   "3/3 milestones done that the baseline plan had due by 2026-12-08",
+   "No open blockers"
+  ],
+  "negative_drivers": [
+   "Exec sponsor quiet: Victor Han, last touch 63 days ago",
+   "Success criteria from the sales handoff not confirmed at kickoff: Fraud-referral dashboards live for the special investigations unit; Referral turnaround time down 25%"
+  ],
+  "commercial_flags": [],
+  "expansion_signals": [],
+  "launch": {
+   "stage": "Implementation",
+   "contract_signed": "2026-09-15",
+   "kickoff": "2026-10-06",
+   "baseline_go_live": "2027-01-29",
+   "forecast_go_live": "2027-01-29",
+   "actual_go_live": null,
+   "first_value_date": null,
+   "go_live_slip_days": 0,
+   "days_to_forecast_go_live": 52,
+   "first_value_target_date": "2026-12-05",
+   "first_value_overdue_days": 3
+  },
+  "slug": "lumen-ridge-insurance",
+  "segment": "Enterprise",
+  "industry": "Insurance (property & casualty)",
+  "plan": "Enterprise",
+  "seats": 220
+ },
+ {
+  "account_id": "ACC-013",
+  "name": "Sable Creek Dental Partners",
+  "stage": "Onboarding",
+  "model": "Launch health",
+  "arr": 58000,
+  "renewal": "2027-11-30",
+  "days_to_renewal": 357,
+  "score": 90,
+  "tier": "Green",
+  "at_risk": false,
+  "components": {
+   "schedule": "25/25",
+   "milestones": "20/20",
+   "blockers": "20/20",
+   "engagement": "17/20",
+   "scope": "8/15"
+  },
+  "positive_drivers": [
+   "Forecast go-live 2027-02-26 vs 2027-02-26 agreed at kickoff",
+   "No milestones due yet; 6 planned",
+   "No open blockers",
+   "Exec sponsor engaged: Renee Okafor (last touch 20 days ago)",
+   "Kickoff scheduled 2026-12-15"
+  ],
+  "negative_drivers": [
+   "No IT/security contact on the stakeholder map",
+   "Unconfirmed sales commitment CM-2: SMS appointment reminders through the practice management system, available in Q1 2027 (Not on the product roadmap. Orbitly has no SMS reminder integration planned.)"
+  ],
+  "commercial_flags": [
+   "Unconfirmed sales commitment CM-2, resolve before kickoff 2026-12-15"
+  ],
+  "expansion_signals": [],
+  "launch": {
+   "stage": "Onboarding",
+   "contract_signed": "2026-11-20",
+   "kickoff": "2026-12-15",
+   "baseline_go_live": "2027-02-26",
+   "forecast_go_live": "2027-02-26",
+   "actual_go_live": null,
+   "first_value_date": null,
+   "go_live_slip_days": 0,
+   "days_to_forecast_go_live": 80,
+   "first_value_target_date": "2027-01-29",
+   "first_value_overdue_days": 0
+  },
+  "slug": "sable-creek-dental-partners",
+  "segment": "Mid-Market",
+  "industry": "Healthcare (dental service organization)",
+  "plan": "Growth",
+  "seats": 90
+ },
+ {
+  "account_id": "ACC-001",
+  "name": "Riverbend Health",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 186000,
+  "renewal": "2027-03-31",
+  "days_to_renewal": 113,
+  "score": 92,
+  "tier": "Green",
+  "at_risk": false,
+  "components": {
+   "adoption": "25/25",
+   "trend": "20/20",
+   "breadth": "10/10",
+   "support": "12/15",
+   "sentiment": "10/15",
+   "relationship": "15/15"
+  },
+  "positive_drivers": [
+   "Seat utilization 93% (233/250) in 2026-11",
+   "MAU +7% over the last 3 months (218 -> 233)",
+   "5/5 product areas adopted (>=25% of users): dashboards, workflow_automation, integrations, ai_insights, mobile",
+   "Average NPS score 8.0 across 3 responses",
+   "Active champion: Dana Whitfield"
+  ],
+  "negative_drivers": [
+   "Support: 0 open P1, 1 open P2, 0 P1s in last 60 days",
+   "Unengaged decision maker: Gwen Halloway (Chief Financial Officer, new (joined 2026-10))"
+  ],
+  "commercial_flags": [],
+  "expansion_signals": [
+   "Revenue cycle automation (40 seats + Workflow Automation Pro) (+$48,000 ARR, Proposal)"
+  ],
+  "slug": "riverbend-health",
+  "segment": "Enterprise",
+  "industry": "Healthcare (regional hospital network)",
+  "plan": "Enterprise",
+  "seats": 250
+ },
+ {
+  "account_id": "ACC-005",
+  "name": "Meridian Biotech",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 210000,
+  "renewal": "2027-08-31",
+  "days_to_renewal": 266,
+  "score": 93,
+  "tier": "Green",
+  "at_risk": false,
+  "components": {
+   "adoption": "25/25",
+   "trend": "15/20",
+   "breadth": "8/10",
+   "support": "15/15",
+   "sentiment": "15/15",
+   "relationship": "15/15"
+  },
+  "positive_drivers": [
+   "Seat utilization 96% (211/220) in 2026-11",
+   "MAU +2% over the last 3 months (207 -> 211)",
+   "4/5 product areas adopted (>=25% of users): dashboards, workflow_automation, integrations, ai_insights; low: mobile",
+   "No open high-priority tickets",
+   "Average NPS score 9.5 across 2 responses",
+   "Active champion: Ingrid Solberg, Theo Marsh"
+  ],
+  "negative_drivers": [],
+  "commercial_flags": [],
+  "expansion_signals": [
+   "Quality team rollout (35 seats) (+$30,000 ARR, Discovery)"
+  ],
+  "slug": "meridian-biotech",
+  "segment": "Enterprise",
+  "industry": "Life sciences",
+  "plan": "Enterprise",
+  "seats": 220
+ },
+ {
+  "account_id": "ACC-012",
+  "name": "Kestrel Aerospace Supply",
+  "stage": "Adoption",
+  "model": "Account health",
+  "arr": 104000,
+  "renewal": "2027-03-01",
+  "days_to_renewal": 83,
+  "score": 93,
+  "tier": "Green",
+  "at_risk": false,
+  "components": {
+   "adoption": "25/25",
+   "trend": "15/20",
+   "breadth": "8/10",
+   "support": "15/15",
+   "sentiment": "15/15",
+   "relationship": "15/15"
+  },
+  "positive_drivers": [
+   "Seat utilization 85% (111/130) in 2026-11",
+   "MAU +0% over the last 3 months (111 -> 111)",
+   "4/5 product areas adopted (>=25% of users): dashboards, workflow_automation, integrations, ai_insights; low: mobile",
+   "No open high-priority tickets",
+   "Average NPS score 9.0 across 1 responses",
+   "Active champion: Aisha Rahman"
+  ],
+  "negative_drivers": [],
+  "commercial_flags": [
+   "Renewal in 83 days (2027-03-01)"
+  ],
+  "expansion_signals": [],
+  "slug": "kestrel-aerospace-supply",
+  "segment": "Mid-Market",
+  "industry": "Aerospace supply chain",
+  "plan": "Growth",
+  "seats": 130
+ }
+]

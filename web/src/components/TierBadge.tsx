@@ -18,7 +18,7 @@ export function RiskBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full bg-tier-red-soft px-2 py-0.5 text-xs font-medium text-tier-red whitespace-nowrap',
+        'inline-flex items-center rounded-full bg-tier-red-soft px-2 py-0.5 text-xs font-medium text-[#b42324] dark:text-tier-red whitespace-nowrap',
         className,
       )}
     >

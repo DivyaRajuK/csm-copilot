@@ -13,12 +13,14 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
 }
 
 /** A bordered panel: the basic unit of structure in the app (borders, not shadows). */
-export function Panel({ title, description, actions, children, className = '' }: {
+export function Panel({ title, description, actions, children, className = '', flush = false }: {
   title?: ReactNode
   description?: ReactNode
   actions?: ReactNode
   children: ReactNode
   className?: string
+  /** Body without padding, for tables that run edge to edge. */
+  flush?: boolean
 }) {
   return (
     <section className={`rounded-xl border bg-card ${className}`}>
@@ -26,12 +28,12 @@ export function Panel({ title, description, actions, children, className = '' }:
         <div className="flex items-start justify-between gap-3 border-b px-5 py-3.5">
           <div className="min-w-0">
             {title && <h2 className="text-[0.95rem] font-semibold">{title}</h2>}
-            {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+            {description && <p className="mt-0.5 max-w-4xl text-sm text-muted-foreground">{description}</p>}
           </div>
           {actions}
         </div>
       )}
-      <div className="p-5">{children}</div>
+      <div className={flush ? '' : 'p-5'}>{children}</div>
     </section>
   )
 }
