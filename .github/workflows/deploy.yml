@@ -62,7 +62,7 @@ jobs:
           ssh vps "mkdir -p $APP_DIR/src"
           rsync -az --delete \
             --exclude '.git/' --exclude '.venv/' --exclude '.agents/' --exclude '.claude/' \
-            --exclude 'outputs/' --exclude 'docs/' --exclude '__pycache__/' --exclude '.pytest_cache/' \
+            --exclude 'outputs/' --exclude 'docs/' --exclude 'web/node_modules/' --exclude 'web/dist/' --exclude '__pycache__/' --exclude '.pytest_cache/' \
             ./ "vps:$APP_DIR/src/"
 
       - name: Build and restart the container
@@ -75,7 +75,7 @@ jobs:
       - name: Health check on the VPS
         run: |
           ssh vps 'for i in $(seq 1 30); do
-              curl -fsS http://127.0.0.1:8094/_stcore/health && echo && exit 0
+              curl -fsS http://127.0.0.1:8094/api/health && echo && exit 0
               sleep 2
             done
             docker logs --tail 100 csm-copilot
@@ -83,4 +83,4 @@ jobs:
 
       - name: Health check through Caddy
         if: vars.PUBLIC_URL != ''
-        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "${{ vars.PUBLIC_URL }}/_stcore/health"
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "${{ vars.PUBLIC_URL }}/api/health"

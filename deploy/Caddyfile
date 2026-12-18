@@ -1,6 +1,6 @@
 # Add these two blocks to the VPS Caddyfile, then: systemctl reload caddy
-# Caddy gets the TLS certificates itself once DNS points here, and proxies
-# Streamlit's websocket (/_stcore/stream) with no extra config.
+# Caddy gets the TLS certificates itself once DNS points here. It flushes the
+# chat's Server-Sent Events (text/event-stream) as they arrive with no extra config.
 
 csmcopilot.online {
 	encode zstd gzip

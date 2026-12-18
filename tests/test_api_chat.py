@@ -117,6 +117,15 @@ def test_rejected_key_then_recovers(client):
     assert ev[1][0] == "answer" and ev[-1][1]["conversation_id"] == cid
 
 
+def test_quota_error_is_explained_not_hidden(client):
+    FakeAgent.raise_next = RuntimeError("429 RESOURCE_EXHAUSTED. You exceeded your current quota.")
+    ev = events(client.post("/api/chat", json={"message": "Prep me for Riverbend", "provider": "gemini", "depth": "fast"},
+                            headers={"X-Provider-Key": "sk-visitor-4242"}))
+    assert [e for e, _ in ev] == ["error", "done"]
+    assert "rate limit or quota" in ev[0][1]["hint"]
+    assert "RESOURCE_EXHAUSTED" in ev[0][1]["detail"]
+
+
 def test_busy_limit(client):
     client.app.state.chat_slots = threading.Semaphore(0)
     ev = events(post(client))

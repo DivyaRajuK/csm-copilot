@@ -224,7 +224,7 @@ python -m csm_copilot --launch        # launches in onboarding and implementatio
 python -m csm_copilot --expansion     # expansion pipeline and contraction risks
 python -m csm_copilot --advocates     # who to ask for a review, reference or case study
 python -m csm_copilot --today         # your to-do list for the day (add --date 2026-12-10 for another day)
-pytest                                # offline tests: agent loops, tools, health model, web app
+pytest                                # offline tests: agent loops, tools, health model, API
 
 # With Claude:
 ant auth login                        # or: export ANTHROPIC_API_KEY=...
@@ -244,39 +244,56 @@ Answers print to the terminal and are saved as Markdown in `outputs/`.
 
 ### Web app
 
+A React app (in [`web/`](web/)) on a FastAPI service (in [`csm_copilot/api/`](csm_copilot/api/)). Build the
+app once, then run one server for both:
+
 ```bash
-streamlit run app.py
+cd web && npm ci && npm run build && cd ..
+uvicorn csm_copilot.api:create_app --factory --port 8000
 ```
 
-Opens at http://localhost:8501 with five views:
+Open http://localhost:8000. For frontend work, run the API as above and `cd web && npm run dev` (Vite on
+port 5173, proxying `/api` to port 8000).
 
-* **Ask Copilot**: chat with the agent, pick Claude, Gemini or ChatGPT in the sidebar, see which data tools it used,
-  and download any answer as Markdown. Suggested asks get you started.
-* **Today**: your to-do list for the day. "Must do today" items as a checklist, each with why, evidence and a
-  **Draft it** button that hands the ready-made ask to Copilot; then This week and Coming up, a date picker to
-  plan another day, **Brief me with Copilot**, and a Markdown checklist download.
+![The landing page](docs/ui-landing.png)
+
+* **Landing** (`/`): what it is, how scoring and the agent split the work, and the trap accounts, each
+  linking into the demo.
+* **Today** (`/app/today`): your to-do list for the day. "Must do today" items as a checklist, each with
+  why, evidence you can open and a **Draft it** button that hands the ready-made ask to Copilot; then This
+  week and Coming up, a date picker to plan another day, **Brief me with Copilot**, and a Markdown checklist
+  download.
 
   ![The Today view](docs/ui-today.png)
 
-* **Portfolio**: book ARR, ARR at risk, renewals in the next 90 days, the health table and ARR by tier.
-* **Growth**: the expansion pipeline (gate, readiness, signals, estimated new ARR vs ARR in CRM, contraction
-  risks) and the advocate bench (best ask and contact per account, and the guardrail that applies).
-* **Account**: one account in depth, with health drivers, score breakdown, usage trend, feature adoption,
-  stakeholders, tickets, NPS verbatims and notes, plus a one-click "Prep my QBR with Copilot".
+* **Portfolio** (`/app/portfolio`): book ARR, ARR at risk, accounts at risk, renewals in the next 90 days
+  and the expansion pipeline. Click any number for what's behind it. Then the health table and ARR by
+  account.
+* **Accounts** (`/app/accounts`): search and filter by stage, segment, tier and risk; filters live in the
+  URL, so a filtered list can be shared.
+* **Account** (`/app/accounts/riverbend-health`): one account in depth: what's working and what to watch,
+  the score breakdown, the launch plan or growth summary, usage and feature adoption, stakeholders,
+  tickets, NPS verbatims and notes, plus a one-click "Prep my QBR with Copilot".
+* **Growth** (`/app/growth`): the expansion pipeline (gate, readiness, signals, estimated new ARR vs ARR in
+  CRM, contraction risks) and the advocate bench (best ask and contact per account, and the guardrail that
+  applies).
+* **Copilot** (`/app/copilot`, or the panel beside any page): pick Claude, Gemini or OpenAI and the
+  depth, and ask. Data tool calls stream in as they happen, the answer renders as Markdown, and every
+  citation chip opens the record it points to. Copy or download any answer.
 
-Today, Portfolio, Growth and Account work without an API key. For chat, paste a key in the sidebar and click **Save key**.
-It's saved on your computer only, in `~/.config/csm-copilot/keys.json` (outside the repo, readable only by
-you), so it's there next time, and the CLI uses it too. Manage or remove saved keys under **Settings**.
-A key already set in your environment takes precedence.
-
-**Answer depth** in the sidebar trades speed for reasoning: *Fast* (default in the app) or *Thorough*.
-For single-account asks the agent pulls everything in one `get_account_brief` call, so most answers
-need only one or two model round trips. If a request fails, the app says why (bad key, quota, timeout,
-model not found) instead of a generic error, and prints the full traceback in the terminal.
-
-| Ask Copilot | Account |
+| Account | Copilot |
 |---|---|
-| ![Ask view](docs/ui-ask.png) | ![Account view](docs/ui-account.png) |
+| ![Account view](docs/ui-account.png) | ![Copilot with a cited answer](docs/ui-copilot.png) |
+
+Everything except chat works without an API key. For chat, paste a key into the Copilot panel: it is kept
+in that browser tab (sessionStorage) and sent only in the header of your chat requests. Run locally, a key
+set in your environment works too. The numbers on every page come from the same rules-based code as the CLI;
+the UI never computes a score.
+
+**Depth** trades speed for reasoning: *Fast* (default) or *Thorough*. For single-account asks the agent pulls
+everything in one `get_account_brief` call, so most answers need only one or two model round trips. If a
+request fails, Copilot says why (bad key, quota, timeout, model not found) instead of a generic error, with
+the details one click away.
 
 | Setting | Claude | Gemini | OpenAI |
 |---|---|---|---|
@@ -292,8 +309,9 @@ order Claude, Gemini, OpenAI.
 
 The public site runs the same web app in Docker, deployed on every push to `main` by
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). It runs in **hosted mode**
-(`CSM_COPILOT_HOSTED=1`): visitors paste their own API key, which is held in memory for their session only.
-It is never saved, never shared with other visitors, and no server key is ever used. Setup and
+(`CSM_COPILOT_HOSTED=1`): visitors paste their own API key, which stays in their browser tab and goes to the server only in
+the header of each chat request. The server never stores or logs it, never shares it with other visitors,
+and never uses a server key. Setup and
 operations are in [`deploy/README.md`](deploy/README.md).
 
 ## Sample output
@@ -334,10 +352,14 @@ csm_copilot/
   prompts.py    system prompt (the CSM playbook)
   data.py       loads ./data
   __main__.py   CLI
-app.py          Streamlit web app
-Dockerfile      the web app image (hosted mode)
+  api/          FastAPI: JSON views, chat over Server-Sent Events, serves the built web app
+web/            React + TypeScript app (Vite, Tailwind, shadcn/ui, TanStack Query, Recharts)
+  src/pages/    landing, Today, Portfolio, Accounts, Account, Growth
+  src/copilot/  chat panel and page, citation chips, visitor keys
+  e2e/          Playwright smoke test (run in CI against the container)
+Dockerfile      one image: builds the web app, then serves it and the API with uvicorn (hosted mode)
 deploy/         compose file, Caddy config and VPS setup for csmcopilot.online
-.github/        CI (tests + container smoke test) and deploy-on-push-to-main
+.github/        CI (Python and web tests, container + Playwright) and deploy-on-push-to-main
 data/           synthetic book of business
 scripts/        data generator, example runner
 tests/          offline tests

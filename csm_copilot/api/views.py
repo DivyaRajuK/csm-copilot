@@ -170,7 +170,7 @@ def expansion_view(book: BookOfBusiness) -> dict:
 
 
 def _bench_summary(r: dict) -> dict:
-    """The one line the advocate bench shows per account (same rules as the Streamlit table)."""
+    """The one line the advocate bench shows per account (best ask, or why the account is held back)."""
     best = r["best"]
     if best:
         return {"ask": best["ask"], "contact": best["contact"], "readiness": best["readiness"],

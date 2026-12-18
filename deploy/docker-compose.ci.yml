@@ -1,0 +1,7 @@
+# CI only, layered on docker-compose.yml: enables the offline Fake engine so the
+# end-to-end test can exercise chat without a real API key. Never used on the VPS.
+services:
+  app:
+    environment:
+      - CSM_COPILOT_HOSTED=1
+      - CSM_COPILOT_FAKE_ENGINE=1

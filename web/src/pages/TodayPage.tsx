@@ -1,5 +1,5 @@
 import { CircleCheck, Download, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { QueryState } from '@/components/QueryState'
@@ -43,11 +43,10 @@ export function TodayPage() {
   const asked = params.get('date')
   // No date in the URL means the data's as-of date, which the server picks.
   const query = useToday(asked && ISO.test(asked) ? asked : undefined)
-  const [done, setDone] = useState<Set<string>>(new Set())
-
-  useEffect(() => {
-    if (query.data) setDone(loadDone(query.data.date))
-  }, [query.data])
+  // Ticks made on this page for one date; any other date reads what was saved for it.
+  const [ticked, setTicked] = useState<{ date: string; done: Set<string> } | null>(null)
+  const planDate = query.data?.date
+  const done = !planDate ? new Set<string>() : ticked?.date === planDate ? ticked.done : loadDone(planDate)
 
   const pickDate = (v: string) =>
     setParams((p) => {
@@ -113,7 +112,7 @@ export function TodayPage() {
               ) : (
                 <ul className="space-y-2">
                   {today.map((t) => (
-                    <TaskCard key={t.id} task={t} done={done.has(t.id)} onToggle={() => setDone(toggleDone(plan.date, t.id))} />
+                    <TaskCard key={t.id} task={t} done={done.has(t.id)} onToggle={() => setTicked({ date: plan.date, done: toggleDone(plan.date, t.id) })} />
                   ))}
                 </ul>
               )}

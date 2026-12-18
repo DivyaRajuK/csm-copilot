@@ -42,8 +42,6 @@ export function KeyForm() {
     )
   }
 
-  if (!c.hosted) return null
-
   return (
     <form
       className="space-y-2 rounded-lg border bg-card p-3"
@@ -76,6 +74,7 @@ export function KeyForm() {
       <p id="copilot-key-help" className="text-xs leading-relaxed text-muted-foreground">
         Chat runs on your own API key. It stays in this browser tab and is sent only with your questions. Today, Portfolio, Accounts and
         Growth need none.
+        {!c.hosted && ' Running locally, a key set in your environment works too: leave this empty to use it.'}
         {engine.key_help && (
           <>
             {' '}Get one at{' '}

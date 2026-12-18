@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from ..data import BookOfBusiness, load_book
 from ..today import daily_plan, plan_markdown
@@ -19,8 +19,24 @@ def hosted_mode() -> bool:
     return os.environ.get("CSM_COPILOT_HOSTED", "").strip().lower() in ("1", "true", "yes")
 
 
-def create_app(book: BookOfBusiness | None = None, static_dir: str | Path | None = None) -> FastAPI:
+_DEFAULT = object()
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def default_static_dir() -> Path | None:
+    """CSM_COPILOT_STATIC_DIR if set, else web/dist when it has been built, else no web app."""
+    env = os.environ.get("CSM_COPILOT_STATIC_DIR", "").strip()
+    if env:
+        return Path(env)
+    dist = REPO_ROOT / "web" / "dist"
+    return dist if (dist / "index.html").is_file() else None
+
+
+def create_app(book: BookOfBusiness | None = None, static_dir: str | Path | None | object = _DEFAULT) -> FastAPI:
+    """static_dir: the built web app to serve; None serves the API only."""
     book = book or load_book()
+    if static_dir is _DEFAULT:
+        static_dir = default_static_dir()
     app = FastAPI(title="CSM Copilot", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.book = book
     app.state.hosted = hosted_mode
@@ -75,4 +91,26 @@ def create_app(book: BookOfBusiness | None = None, static_dir: str | Path | None
             raise HTTPException(404, {"message": f"No record for '{ref}'"})
         return out
 
+    if static_dir is not None:
+        _serve_web_app(app, Path(static_dir))  # type: ignore[arg-type]
     return app
+
+
+def _serve_web_app(app: FastAPI, root: Path) -> None:
+    """Files from the build as they are; any other non-API path gets index.html so deep links work."""
+    root = root.resolve()
+    index = root / "index.html"
+
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+    def web_app(path: str):
+        if path == "api" or path.startswith("api/"):
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
+        if path:
+            target = (root / path).resolve()
+            if target.is_relative_to(root) and target.is_file():
+                # Vite fingerprints everything under assets/, so those never change.
+                cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "public, max-age=3600"
+                return FileResponse(target, headers={"Cache-Control": cache})
+            if path.startswith("assets/") or "." in path.rsplit("/", 1)[-1]:
+                return JSONResponse({"detail": "Not Found"}, status_code=404)
+        return FileResponse(index, media_type="text/html", headers={"Cache-Control": "no-cache"})

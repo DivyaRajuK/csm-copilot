@@ -13,9 +13,9 @@ services:
     ports:
       # Local only; Caddy terminates TLS and proxies. 8080/8081/8082 are Apache
       # (ISPConfig), 8092 remark42 and 8093 listmonk on this host, hence 8094.
-      - "127.0.0.1:8094:8501"
+      - "127.0.0.1:8094:8000"
     environment:
-      # Visitors bring their own API key, held only in their browser session.
+      # Visitors bring their own API key, sent with each chat request and never stored.
       # Never put an API key here: every visitor's chat would run on it.
       - CSM_COPILOT_HOSTED=1
     security_opt:

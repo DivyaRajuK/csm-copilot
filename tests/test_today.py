@@ -4,15 +4,12 @@ import json
 import shutil
 from pathlib import Path
 
-from streamlit.testing.v1 import AppTest
-
 from csm_copilot.__main__ import main
 from csm_copilot.data import DEFAULT_DATA_DIR, load_book
 from csm_copilot.today import WHEN, daily_plan, plan_markdown
 from csm_copilot.tools import run_tool
 
 book = load_book()
-APP = str(Path(__file__).resolve().parent.parent / "app.py")
 
 
 def _items(plan, when=None, category=None):
@@ -100,13 +97,3 @@ def test_without_tasks_file_still_works(tmp_path):
     (d / "tasks.csv").unlink()
     plan = daily_plan(load_book(str(d)))
     assert not _items(plan, category="Follow-up") and plan["counts"]["Today"] > 0
-
-
-def test_today_tab_renders():
-    at = AppTest.from_file(APP, default_timeout=60).run()
-    assert not at.exception
-    assert next(m.value for m in at.metric if m.label == "Today") == "10"
-    assert any("Prep for the QBR tomorrow" in c.label for c in at.checkbox)
-    at.date_input(key="today_date").set_value("2026-12-12").run()
-    assert not at.exception
-    assert not any("QBR tomorrow" in c.label for c in at.checkbox)

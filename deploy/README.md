@@ -47,16 +47,16 @@ deploying. README, `docs/` and `examples/` changes don't trigger a deploy.
    ```
 
 4. **First deploy.** Push to `main`, or run **Deploy csmcopilot.online** from the
-   Actions tab. On the VPS, `curl -fsS http://127.0.0.1:8094/_stcore/health`
-   should print `ok`.
+   Actions tab. On the VPS, `curl -fsS http://127.0.0.1:8094/api/health`
+   should print `{"status":"ok"}`.
 
 5. **Caddy.** Append the two blocks in [`Caddyfile`](Caddyfile) to the VPS
    Caddyfile, then:
    ```bash
    caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
    ```
-   Caddy gets the certificates once DNS resolves to the VPS. It proxies
-   Streamlit's websocket with no extra config.
+   Caddy gets the certificates once DNS resolves to the VPS. It streams
+   the chat's Server-Sent Events with no extra config.
 
 6. **Public check (optional).** Once https://csmcopilot.online loads, have each
    deploy also check it through Caddy:
@@ -79,7 +79,8 @@ deploying. README, `docs/` and `examples/` changes don't trigger a deploy.
 - Host port is **8094**: 8080/8081/8082 are Apache (ISPConfig), 8092 is
   remark42 and 8093 is listmonk.
 - The container runs as a non-root user with all capabilities dropped and a
-  1 GB memory cap. Streamlit holds each open browser session in memory.
+  1 GB memory cap. One uvicorn process serves the web app (`/`), the JSON API
+  (`/api/...`) and chat; it listens on 8000 inside the container.
 - The deploy connects as `root`, the same as the cloudandsre-site deploy. It
   only needs to write `/opt/csm-copilot` and run `docker compose`, so a
   dedicated user in the `docker` group would also work.

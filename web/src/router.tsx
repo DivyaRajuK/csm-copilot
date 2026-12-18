@@ -1,15 +1,8 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
-import { AppShell } from '@/components/shell/AppShell'
-import { CopilotPage } from '@/copilot/CopilotPage'
 import { CopilotProvider } from '@/copilot/CopilotProvider'
-import { AccountPage } from '@/pages/AccountPage'
-import { AccountsPage } from '@/pages/AccountsPage'
-import { GrowthPage } from '@/pages/GrowthPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { NotFound } from '@/pages/NotFound'
-import { PortfolioPage } from '@/pages/PortfolioPage'
 import { RouteError } from '@/pages/RouteError'
-import { TodayPage } from '@/pages/TodayPage'
 
 function Root() {
   return (
@@ -19,6 +12,7 @@ function Root() {
   )
 }
 
+// Each app page is its own chunk, so the landing page doesn't download charts and tables it never shows.
 export const router = createBrowserRouter([
   {
     element: <Root />,
@@ -27,15 +21,15 @@ export const router = createBrowserRouter([
       { path: '/', element: <LandingPage /> },
       {
         path: '/app',
-        element: <AppShell />,
+        lazy: () => import('@/components/shell/AppShell').then((m) => ({ Component: m.AppShell })),
         children: [
           { index: true, element: <Navigate to="/app/today" replace /> },
-          { path: 'today', element: <TodayPage /> },
-          { path: 'portfolio', element: <PortfolioPage /> },
-          { path: 'accounts', element: <AccountsPage /> },
-          { path: 'accounts/:slug', element: <AccountPage /> },
-          { path: 'growth', element: <GrowthPage /> },
-          { path: 'copilot', element: <CopilotPage /> },
+          { path: 'today', lazy: () => import('@/pages/TodayPage').then((m) => ({ Component: m.TodayPage })) },
+          { path: 'portfolio', lazy: () => import('@/pages/PortfolioPage').then((m) => ({ Component: m.PortfolioPage })) },
+          { path: 'accounts', lazy: () => import('@/pages/AccountsPage').then((m) => ({ Component: m.AccountsPage })) },
+          { path: 'accounts/:slug', lazy: () => import('@/pages/AccountPage').then((m) => ({ Component: m.AccountPage })) },
+          { path: 'growth', lazy: () => import('@/pages/GrowthPage').then((m) => ({ Component: m.GrowthPage })) },
+          { path: 'copilot', lazy: () => import('@/copilot/CopilotPage').then((m) => ({ Component: m.CopilotPage })) },
           { path: '*', element: <NotFound /> },
         ],
       },

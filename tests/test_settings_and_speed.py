@@ -1,18 +1,15 @@
-"""Saved API keys, the one-call account brief, depth presets, and readable errors in the web app."""
+"""Saved API keys, the one-call account brief, and depth presets."""
 
 import json
 import os
 import stat
 from pathlib import Path
 
-from streamlit.testing.v1 import AppTest
-
 import csm_copilot.agent as agent
 from csm_copilot import settings
 from csm_copilot.data import load_book
 from csm_copilot.tools import run_tool
 
-APP = str(Path(__file__).resolve().parent.parent / "app.py")
 
 
 def test_save_load_remove_key(isolated_settings):
@@ -59,34 +56,3 @@ def test_depth_presets(monkeypatch):
     c = agent.make_copilot("claude", depth="thorough", client=NS())
     assert c.effort == "high"
     assert agent.make_copilot("claude", depth="fast", effort="max", client=NS()).effort == "max"  # explicit wins
-
-
-def test_save_key_from_sidebar():
-    at = AppTest.from_file(APP, default_timeout=60).run()
-    at.sidebar.text_input[0].set_value("sk-from-the-form-4242")
-    at.sidebar.button[0].click().run()  # "Save key"
-    assert not at.exception
-    assert settings.load_keys() == {"claude": "sk-from-the-form-4242"}
-    assert any("saved on this computer" in s.value for s in at.sidebar.success)
-
-
-class FailingCopilot:
-    provider, model = "gemini", "fake"
-
-    def __init__(self, **kwargs):
-        self.on_tool_call = None
-
-    def ask(self, q):
-        raise RuntimeError("429 RESOURCE_EXHAUSTED. You exceeded your current quota.")
-
-
-def test_api_error_is_explained_not_hidden(monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "test")
-    monkeypatch.setattr(agent, "make_copilot", lambda provider=None, **kw: FailingCopilot(**kw))
-    at = AppTest.from_file(APP, default_timeout=60)
-    at.session_state["engine"] = "Gemini"
-    at.run()
-    at.chat_input[0].set_value("Prep me for Riverbend").run()
-    assert not at.exception
-    errors = " ".join(e.value for e in at.error)
-    assert "rate limit or quota" in errors and "RESOURCE_EXHAUSTED" in errors
