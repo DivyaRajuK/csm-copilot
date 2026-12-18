@@ -32,7 +32,12 @@ st.set_page_config(page_title="CSM Copilot", page_icon=":material/support_agent:
 
 book = load_book()
 AS_OF = book.as_of
-apply_saved_keys()  # keys saved in Settings load on every start
+# Hosted mode (the public site): each visitor brings their own API key. It lives only in that
+# visitor's session and goes straight to the API client: never written to disk, never put in
+# os.environ (which every session shares), and server-side keys are ignored.
+HOSTED = os.environ.get("CSM_COPILOT_HOSTED", "").strip().lower() in ("1", "true", "yes")
+if not HOSTED:
+    apply_saved_keys()  # keys saved in Settings load on every start
 REQUEST_TIMEOUT_S = 180  # a stuck API call fails with a clear message instead of spinning forever
 
 # Status palette (reserved for health tiers; always shown with a text label too)
@@ -76,12 +81,40 @@ with st.sidebar:
     engine = st.segmented_control("AI engine", list(ENGINES), default="Claude", key="engine") or "Claude"
     cfg = ENGINES[engine]
     key_name = cfg.get("label", engine)
-    saved = load_keys()
-    env_key = next((os.environ[k] for k in cfg["env"] if os.environ.get(k)), None)
-    claude_login = engine == "Claude" and os.path.exists(os.path.expanduser("~/.config/anthropic"))
-    has_env_key = bool(env_key or claude_login)
+    if HOSTED:
+        saved = {}
+        session_keys = st.session_state.setdefault("session_keys", {})
+        env_key = session_keys.get(cfg["provider"])
+        has_env_key = bool(env_key)
+    else:
+        saved = load_keys()
+        env_key = next((os.environ[k] for k in cfg["env"] if os.environ.get(k)), None)
+        claude_login = engine == "Claude" and os.path.exists(os.path.expanduser("~/.config/anthropic"))
+        has_env_key = bool(env_key or claude_login)
 
-    if env_key and saved.get(cfg["provider"]) == env_key:
+    if HOSTED and env_key:
+        st.success(f"Using your {key_name} key ({mask(env_key)}) for this session only", icon=":material/check_circle:")
+        if st.button("Forget key", icon=":material/key_off:", width="stretch", key="forget_key"):
+            session_keys.pop(cfg["provider"], None)
+            st.session_state.pop("copilots", None)
+            st.rerun()
+    elif HOSTED:
+        with st.form(f"key_form_{engine}", clear_on_submit=True, border=False):
+            new_key = st.text_input(
+                f"Your {key_name} API key", type="password",
+                help=(f"Used only to send your questions to {key_name}. Held in memory for this browser session, "
+                      f"never saved to disk or shared with other visitors; closing the tab forgets it. "
+                      f"Get one at {cfg['key_help']}."),
+            )
+            if st.form_submit_button("Use key", icon=":material/key:", type="primary", width="stretch"):
+                if new_key.strip():
+                    session_keys[cfg["provider"]] = new_key.strip()
+                    st.session_state.pop("copilots", None)
+                    st.rerun()
+                else:
+                    st.error("Paste a key first.")
+        st.caption("Chat runs on your own API key. The Today, Portfolio, Growth and Account tabs need none.")
+    elif env_key and saved.get(cfg["provider"]) == env_key:
         st.success(f"{key_name} key saved on this computer ({mask(env_key)})", icon=":material/check_circle:")
     elif has_env_key:
         st.success(f"{key_name} key found in your environment", icon=":material/check_circle:")
@@ -105,20 +138,21 @@ with st.sidebar:
         help="Fast: quicker answers with less reasoning per step. Thorough: the model thinks harder; slower.",
     ) or "Fast"
 
-    with st.expander("Settings", icon=":material/settings:"):
-        st.caption("Saved API keys live in ~/.config/csm-copilot/keys.json on this computer (only you can read it).")
-        if not saved:
-            st.caption("No keys saved yet.")
-        for eng, ecfg in ENGINES.items():
-            k = saved.get(ecfg["provider"])
-            if not k:
-                continue
-            c1, c2 = st.columns([3, 2], vertical_alignment="center")
-            c1.markdown(f"**{ecfg.get('label', eng)}** {mask(k)}")
-            if c2.button("Remove", key=f"rm_{eng}", width="stretch"):
-                remove_key(ecfg["provider"])
-                st.session_state.pop("copilots", None)
-                st.rerun()
+    if not HOSTED:
+        with st.expander("Settings", icon=":material/settings:"):
+            st.caption("Saved API keys live in ~/.config/csm-copilot/keys.json on this computer (only you can read it).")
+            if not saved:
+                st.caption("No keys saved yet.")
+            for eng, ecfg in ENGINES.items():
+                k = saved.get(ecfg["provider"])
+                if not k:
+                    continue
+                c1, c2 = st.columns([3, 2], vertical_alignment="center")
+                c1.markdown(f"**{ecfg.get('label', eng)}** {mask(k)}")
+                if c2.button("Remove", key=f"rm_{eng}", width="stretch"):
+                    remove_key(ecfg["provider"])
+                    st.session_state.pop("copilots", None)
+                    st.rerun()
 
     if st.button("New conversation", icon=":material/refresh:", width="stretch"):
         st.session_state.pop("chat", None)
@@ -140,19 +174,21 @@ def get_copilot():
     depth = depth_label.lower()
     sig = (cfg["provider"], env_key, depth)
     if sig not in copilots:
+        # Pass the key explicitly so a hosted session never falls back to anything in the server environment.
+        key_kw = {"api_key": env_key} if env_key else {}
         if cfg["provider"] == "claude":
             import anthropic
 
-            client = anthropic.Anthropic(timeout=REQUEST_TIMEOUT_S, max_retries=2)
+            client = anthropic.Anthropic(timeout=REQUEST_TIMEOUT_S, max_retries=2, **key_kw)
         elif cfg["provider"] == "gemini":
             from google import genai
             from google.genai import types
 
-            client = genai.Client(http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_S * 1000))
+            client = genai.Client(http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_S * 1000), **key_kw)
         else:
             from openai import OpenAI
 
-            client = OpenAI(timeout=REQUEST_TIMEOUT_S, max_retries=2)
+            client = OpenAI(timeout=REQUEST_TIMEOUT_S, max_retries=2, **key_kw)
         copilots[sig] = make_copilot(cfg["provider"], depth=depth, client=client, book=book)
     return copilots[sig]
 
@@ -167,7 +203,8 @@ def explain_error(e: Exception) -> str:
     text = raw.lower()
     code = getattr(e, "status_code", None) or getattr(e, "code", None) or getattr(e, "status", None)
     if code in (401, 403) or "api key not valid" in text or "invalid api key" in text or "authentication" in text or "permission" in text:
-        hint = f"The {key_name} API key was rejected. Remove it under Settings and save a new one."
+        fix = "Click Forget key and paste a new one." if HOSTED else "Remove it under Settings and save a new one."
+        hint = f"The {key_name} API key was rejected. {fix}"
     elif code == 429 or "resource_exhausted" in text or "rate limit" in text or "quota" in text:
         hint = (f"{key_name} rate limit or quota reached. Free-tier keys allow only a few requests per minute; "
                 "wait a minute and try again, or switch engines.")

@@ -1,0 +1,19 @@
+# Add these two blocks to the VPS Caddyfile, then: systemctl reload caddy
+# Caddy gets the TLS certificates itself once DNS points here, and proxies
+# Streamlit's websocket (/_stcore/stream) with no extra config.
+
+csmcopilot.online {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8094
+}
+
+www.csmcopilot.online {
+	redir https://csmcopilot.online{uri} permanent
+}

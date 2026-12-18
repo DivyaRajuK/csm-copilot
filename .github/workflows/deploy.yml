@@ -1,0 +1,86 @@
+name: Deploy csmcopilot.online
+
+# On every push to main: run CI (tests + container smoke test), then ship the
+# code to the cloudandsre.com VPS and rebuild the container there. If the
+# build on the VPS fails, the running container is left as it was.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   DEPLOY_SSH_KEY  - private SSH key authorized for root@VPS (no passphrase)
+#   DEPLOY_HOST     - VPS hostname or IP (e.g. cloudandsre.com)
+# Optional repository variable:
+#   PUBLIC_URL      - e.g. https://csmcopilot.online; when set, the deploy also
+#                     checks the site answers through Caddy over HTTPS.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - 'examples/**'
+      - '.gitignore'
+  workflow_dispatch:
+
+# Never cancel a deploy halfway; queue the next one instead.
+concurrency:
+  group: deploy-csm-copilot
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP_DIR: /opt/csm-copilot
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+          cat >> ~/.ssh/config <<EOF
+          Host vps
+            HostName ${{ secrets.DEPLOY_HOST }}
+            User root
+            IdentityFile ~/.ssh/deploy_key
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Rsync code to the VPS
+        run: |
+          ssh vps "mkdir -p $APP_DIR/src"
+          rsync -az --delete \
+            --exclude '.git/' --exclude '.venv/' --exclude '.agents/' --exclude '.claude/' \
+            --exclude 'outputs/' --exclude 'docs/' --exclude '__pycache__/' --exclude '.pytest_cache/' \
+            ./ "vps:$APP_DIR/src/"
+
+      - name: Build and restart the container
+        run: |
+          ssh vps "cd $APP_DIR/src && \
+            echo '${{ github.sha }}' > REVISION && \
+            docker compose -f deploy/docker-compose.yml up -d --build --remove-orphans && \
+            docker image prune -f"
+
+      - name: Health check on the VPS
+        run: |
+          ssh vps 'for i in $(seq 1 30); do
+              curl -fsS http://127.0.0.1:8094/_stcore/health && echo && exit 0
+              sleep 2
+            done
+            docker logs --tail 100 csm-copilot
+            exit 1'
+
+      - name: Health check through Caddy
+        if: vars.PUBLIC_URL != ''
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "${{ vars.PUBLIC_URL }}/_stcore/health"

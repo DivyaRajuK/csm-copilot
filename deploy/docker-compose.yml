@@ -1,0 +1,30 @@
+# CSM Copilot on the cloudandsre.com VPS. The deploy workflow rsyncs the repo to
+# /opt/csm-copilot/src and runs, from there:
+#   docker compose -f deploy/docker-compose.yml up -d --build
+name: csm-copilot
+
+services:
+  app:
+    build:
+      context: ..
+    image: csm-copilot:latest
+    container_name: csm-copilot
+    restart: always
+    ports:
+      # Local only; Caddy terminates TLS and proxies. 8080/8081/8082 are Apache
+      # (ISPConfig), 8092 remark42 and 8093 listmonk on this host, hence 8094.
+      - "127.0.0.1:8094:8501"
+    environment:
+      # Visitors bring their own API key, held only in their browser session.
+      # Never put an API key here: every visitor's chat would run on it.
+      - CSM_COPILOT_HOSTED=1
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

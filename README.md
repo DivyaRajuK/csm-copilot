@@ -288,6 +288,14 @@ model not found) instead of a generic error, and prints the full traceback in th
 Without `--provider`, it uses `CSM_COPILOT_PROVIDER` if set, otherwise the first API key it finds, in the
 order Claude, Gemini, OpenAI.
 
+### Live at csmcopilot.online
+
+The public site runs the same web app in Docker, deployed on every push to `main` by
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). It runs in **hosted mode**
+(`CSM_COPILOT_HOSTED=1`): visitors paste their own API key, which is held in memory for their session only.
+It is never saved, never shared with other visitors, and no server key is ever used. Setup and
+operations are in [`deploy/README.md`](deploy/README.md).
+
 ## Sample output
 
 * [`examples/portfolio-health.txt`](examples/portfolio-health.txt): the rules-based health table
@@ -327,6 +335,9 @@ csm_copilot/
   data.py       loads ./data
   __main__.py   CLI
 app.py          Streamlit web app
+Dockerfile      the web app image (hosted mode)
+deploy/         compose file, Caddy config and VPS setup for csmcopilot.online
+.github/        CI (tests + container smoke test) and deploy-on-push-to-main
 data/           synthetic book of business
 scripts/        data generator, example runner
 tests/          offline tests
