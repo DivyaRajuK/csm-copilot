@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import threading
 from datetime import date
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from fastapi.responses import PlainTextResponse
 
 from ..data import BookOfBusiness, load_book
 from ..today import daily_plan, plan_markdown
-from . import views
+from . import chat, views
 
 
 def hosted_mode() -> bool:
@@ -22,6 +23,10 @@ def create_app(book: BookOfBusiness | None = None, static_dir: str | Path | None
     book = book or load_book()
     app = FastAPI(title="CSM Copilot", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.book = book
+    app.state.hosted = hosted_mode
+    app.state.conversations = chat.ConversationStore()
+    app.state.chat_slots = threading.Semaphore(chat.MAX_RUNNING_CHATS)
+    app.include_router(chat.router)
 
     @app.get("/api/health")
     def health() -> dict:
@@ -29,7 +34,7 @@ def create_app(book: BookOfBusiness | None = None, static_dir: str | Path | None
 
     @app.get("/api/meta")
     def meta() -> dict:
-        return views.meta_view(book, hosted=hosted_mode())
+        return views.meta_view(book, hosted=hosted_mode(), engines=chat.engines())
 
     @app.get("/api/portfolio")
     def portfolio() -> dict:
