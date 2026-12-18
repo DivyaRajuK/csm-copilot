@@ -7,6 +7,7 @@ import { NotFound } from '@/pages/NotFound'
 import { Placeholder } from '@/pages/Placeholder'
 import { PortfolioPage } from '@/pages/PortfolioPage'
 import { RouteError } from '@/pages/RouteError'
+import { TodayPage } from '@/pages/TodayPage'
 
 function Root() {
   return (
@@ -27,7 +28,7 @@ export const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { index: true, element: <Navigate to="/app/today" replace /> },
-          { path: 'today', element: <Placeholder title="Today" /> },
+          { path: 'today', element: <TodayPage /> },
           { path: 'portfolio', element: <PortfolioPage /> },
           { path: 'accounts', element: <AccountsPage /> },
           { path: 'accounts/:slug', element: <AccountPage /> },
