@@ -32,3 +32,11 @@ export function weekdayDate(iso: string): string {
 export function usd(x: number): string {
   return `$${Math.round(x).toLocaleString('en-US')}`
 }
+
+const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** "2026-11" -> "Nov '26" (axis) or "November 2026" (full). */
+export function monthLabel(ym: string, full = false): string {
+  const [y, m] = ym.split('-').map(Number)
+  return full ? `${FULL_MONTHS[m - 1]} ${y}` : `${MONTHS[m - 1]} '${String(y).slice(2)}`
+}

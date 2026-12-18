@@ -59,6 +59,23 @@ def test_account_page(client):
     assert pre["score"]["model"] == "Launch health" and pre["milestones"] and "expansion" not in pre
 
 
+def test_account_page_derived_numbers(client):
+    a = client.get("/api/accounts/riverbend-health").json()
+    nps = [r["score"] for r in a["nps"]]
+    assert a["avg_nps"] == round(sum(nps) / len(nps), 1)
+    latest = a["usage_12m"][-1]
+    by = {f["area"]: f for f in a["feature_adoption"]}
+    assert set(by) == {"dashboards", "workflow_automation", "integrations", "ai_insights", "mobile"}
+    assert by["dashboards"]["label"] == "Dashboards" and by["dashboards"]["month"] == latest["month"]
+    assert by["dashboards"]["share"] == round(latest["dashboards_users"] / latest["monthly_active_users"], 3)
+    assert [f["share"] for f in a["feature_adoption"]] == sorted((f["share"] for f in a["feature_adoption"]), reverse=True)
+    comps = {c["component"]: c for c in a["components"]}
+    assert comps["adoption"]["max"] == 25 and sum(c["max"] for c in a["components"]) == 100
+    assert sum(c["points"] for c in a["components"]) == a["score"]["score"]
+    none = client.get("/api/accounts/sable-creek-dental-partners").json()
+    assert none["avg_nps"] is None or isinstance(none["avg_nps"], float)
+
+
 def test_unknown_account_404(client):
     r = client.get("/api/accounts/nope")
     assert r.status_code == 404 and "riverbend-health" in r.json()["detail"]["valid"]

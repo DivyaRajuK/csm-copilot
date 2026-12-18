@@ -103,6 +103,21 @@ def portfolio_view(book: BookOfBusiness) -> dict:
     }
 
 
+FEATURE_LABELS = {"dashboards": "Dashboards", "workflow_automation": "Workflow automation",
+                  "integrations": "Integrations", "ai_insights": "AI insights", "mobile": "Mobile"}
+
+
+def _feature_adoption(usage: list[dict]) -> list[dict]:
+    """Share of last month's active users in each product area, highest first."""
+    if not usage:
+        return []
+    latest = usage[-1]
+    mau = max(latest["monthly_active_users"], 1)
+    rows = [{"area": k, "label": v, "users": latest[f"{k}_users"], "share": round(latest[f"{k}_users"] / mau, 3),
+             "month": latest["month"]} for k, v in FEATURE_LABELS.items()]
+    return sorted(rows, key=lambda r: -r["share"])
+
+
 def account_view(book: BookOfBusiness, slug: str) -> dict | None:
     acct = account_by_slug(book, slug)
     if acct is None:
@@ -121,6 +136,12 @@ def account_view(book: BookOfBusiness, slug: str) -> dict | None:
         "nps": book.for_account(book.nps, aid),
         "notes": sorted(book.for_account(book.notes, aid), key=lambda n: n["date"], reverse=True),
     }
+    nps = out["nps"]
+    out["avg_nps"] = round(sum(r["score"] for r in nps) / len(nps), 1) if nps else None
+    out["feature_adoption"] = _feature_adoption(out["usage_12m"])
+    out["components"] = [
+        {"component": k, "points": int(v.split("/")[0]), "max": int(v.split("/")[1])} for k, v in score["components"].items()
+    ]
     if score["stage"] in PRE_LIVE_STAGES:
         out["milestones"] = sorted(book.for_account(book.milestones, aid), key=lambda m: m["due"])
     else:

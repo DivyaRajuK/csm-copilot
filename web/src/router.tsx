@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { AppShell } from '@/components/shell/AppShell'
 import { CopilotProvider } from '@/copilot/CopilotProvider'
+import { AccountPage } from '@/pages/AccountPage'
 import { AccountsPage } from '@/pages/AccountsPage'
 import { NotFound } from '@/pages/NotFound'
 import { Placeholder } from '@/pages/Placeholder'
@@ -29,7 +30,7 @@ export const router = createBrowserRouter([
           { path: 'today', element: <Placeholder title="Today" /> },
           { path: 'portfolio', element: <PortfolioPage /> },
           { path: 'accounts', element: <AccountsPage /> },
-          { path: 'accounts/:slug', element: <Placeholder title="Account" /> },
+          { path: 'accounts/:slug', element: <AccountPage /> },
           { path: 'growth', element: <Placeholder title="Growth" /> },
           { path: 'copilot', element: <Placeholder title="Copilot" /> },
           { path: '*', element: <NotFound /> },

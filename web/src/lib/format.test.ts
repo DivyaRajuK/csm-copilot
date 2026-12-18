@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { money, pct, shortDate } from './format'
+import { money, monthLabel, pct, shortDate } from './format'
 
 describe('money', () => {
   it('shows thousands as K and millions with two decimals, like the CLI', () => {
@@ -18,5 +18,12 @@ describe('shortDate', () => {
 describe('pct', () => {
   it('rounds a share to a whole percent', () => {
     expect(pct(0.264)).toBe('26%')
+  })
+})
+
+describe('monthLabel', () => {
+  it('labels a usage month briefly for an axis and fully for a tooltip', () => {
+    expect(monthLabel('2026-11')).toBe("Nov '26")
+    expect(monthLabel('2026-11', true)).toBe('November 2026')
   })
 })

@@ -75,6 +75,7 @@ export interface Signal {
 export interface Contraction {
   type: string
   detail: string
+  arr_exposed?: number | null
 }
 
 export interface ExpansionRow {
@@ -178,7 +179,7 @@ export interface Milestone {
   completed: string | null
   status: string
   blocker: string | null
-  is_first_value: boolean | string
+  is_first_value: number | boolean
 }
 
 export interface AdvocacyContact {
@@ -214,6 +215,9 @@ export interface AccountDetail {
   tickets: Ticket[]
   nps: NpsResponse[]
   notes: Note[]
+  avg_nps: number | null
+  feature_adoption: { area: string; label: string; users: number; share: number; month: string }[]
+  components: { component: string; points: number; max: number }[]
   milestones?: Milestone[]
   expansion?: ExpansionRow
   advocacy?: Advocacy
